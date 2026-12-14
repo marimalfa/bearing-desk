@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roltec Bearing Desk – monthly sourcing decision support</title>
+<link rel="icon" type="image/png" href="roltec_logo.png">
+<style>
+  :root {
+    --b900:#0b2540; --b800:#123a63; --b700:#1a4f86; --b600:#2363a8; --b500:#3b82c4; --b100:#dde9f6; --b50:#f1f6fb;
+    --bg:#f2f5f9; --card:#ffffff; --line:#d8e1ec; --text:#14202e; --muted:#5d6b7c;
+    --red:#c0352b; --red-bg:#fde8e6; --amber:#a35a00; --amber-bg:#fff1dc; --ok:#1f7a45; --ok-bg:#e3f6ea; --violet:#5b3fa6; --violet-bg:#efe9fb;
+    --radius:14px; --shadow:0 1px 2px rgba(11,37,64,.06), 0 6px 20px rgba(11,37,64,.07);
+  }
+  * { box-sizing:border-box; }
+  body { font-family:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin:0; background:var(--bg); color:var(--text); font-size:15px; line-height:1.45; }
+  header { background:linear-gradient(135deg, var(--b900) 0%, var(--b700) 55%, var(--b500) 100%); color:#fff; text-align:center; padding:36px 20px 62px; }
+  header .logo { display:inline-block; background:#fff; border-radius:16px; padding:12px 22px; box-shadow:0 4px 18px rgba(0,0,0,.25); }
+  header .logo img { display:block; height:84px; width:auto; }
+  header h1 { margin:8px 0 6px; font-size:34px; font-weight:800; letter-spacing:-.5px; }
+  header p { margin:0 auto; max-width:700px; opacity:.92; font-size:15px; }
+  .chips { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .chip { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.28); padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:600; }
+  main { max-width:1240px; margin:-40px auto 0; padding:0 16px 32px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px 22px; margin-bottom:18px; }
+  h2 { font-size:18px; margin:0 0 14px; color:var(--b800); font-weight:700; }
+  h3 { font-size:15px; margin:16px 0 8px; color:var(--b800); }
+  .disclaimer { background:#fffaf0; border:1px solid #f2d7a6; color:#7a4a05; padding:12px 16px; border-radius:var(--radius); font-weight:600; margin-bottom:18px; text-align:center; box-shadow:var(--shadow); }
+  label { font-size:13px; font-weight:600; display:block; margin:10px 0 4px; color:var(--b900); }
+  textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:15px; font-family:inherit; background:#fbfcfe; }
+  textarea:focus { outline:none; border-color:var(--b500); box-shadow:0 0 0 3px rgba(59,130,196,.18); }
+  button { background:var(--b600); color:#fff; border:0; border-radius:999px; padding:10px 18px; font-size:14px; font-weight:600; cursor:pointer; margin:10px 6px 0 0; font-family:inherit; }
+  button:hover { background:var(--b700); }
+  button.secondary { background:var(--b50); color:var(--b800); border:1px solid var(--line); }
+  button.secondary:hover { background:var(--b100); }
+  button:disabled { opacity:.55; cursor:wait; }
+  .quick { display:flex; flex-wrap:wrap; gap:8px; }
+  .quick button { margin:0; background:var(--b50); color:var(--b800); border:1px solid var(--line); font-size:13.5px; font-weight:500; }
+  .quick button:hover { background:var(--b100); border-color:var(--b500); }
+  table { border-collapse:separate; border-spacing:0; width:100%; font-size:12.5px; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:6px; }
+  th, td { border-bottom:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  th { background:var(--b50); color:var(--b900); font-weight:700; font-size:12px; }
+  td.n, th.n { text-align:right; white-space:nowrap; }
+  .scroll { overflow-x:auto; margin-bottom:10px; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-weight:700; font-size:12.5px; white-space:nowrap; }
+  .a-REFURB { color:var(--ok); background:var(--ok-bg); } .a-NEW { color:var(--b700); background:var(--b100); }
+  .a-HOLD { color:var(--muted); background:#eef1f5; } .a-MIX { color:var(--violet); background:var(--violet-bg); } .a-BAD { color:var(--red); background:var(--red-bg); }
+  .band-above { color:var(--red); font-weight:700; } .band-below { color:var(--ok); font-weight:700; } .band-within { color:var(--muted); }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin:4px 0 14px; }
+  .tile { border:1px solid var(--line); border-radius:12px; padding:14px 16px; background:var(--b50); }
+  .tile .n { font-size:26px; font-weight:800; line-height:1.1; color:var(--b800); }
+  .tile .t { font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+  .tile .w { font-size:12.5px; margin-top:4px; }
+  .tile.alert { background:var(--red-bg); border-color:#f5c4bf; } .tile.alert .n { color:var(--red); }
+  .flag { color:var(--red); font-weight:600; font-size:12px; display:block; margin-top:3px; }
+  .reh { background:#fde7f3; color:#8a1457; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:700; display:inline-block; margin-top:3px; }
+  .muted { color:var(--muted); font-size:12.5px; }
+  .src { font-size:12px; color:var(--muted); }
+  .why { font-size:12px; color:var(--text); }
+  details.work summary { cursor:pointer; color:var(--b700); font-size:12px; font-weight:600; }
+  details.work ul { margin:4px 0 0; padding-left:16px; font-size:12px; }
+  #answer { line-height:1.6; }
+  #answer table { margin:10px 0; }
+  .msg { background:var(--b50); border:1px solid var(--line); border-left:4px solid var(--b500); border-radius:12px; padding:14px 18px; margin-top:14px; }
+  .msg > summary.q { font-weight:700; color:var(--b800); cursor:pointer; list-style:none; display:flex; gap:10px; }
+  .msg > summary.q::-webkit-details-marker { display:none; }
+  .msg > summary.q .when { margin-left:auto; font-weight:500; font-size:12px; color:var(--muted); white-space:nowrap; }
+  .msg:not([open]) { background:#fff; }
+  .msg p { margin:6px 0; }
+  .status { font-size:13.5px; margin-top:10px; }
+  .err { color:var(--red); } .ok { color:var(--ok); }
+  code { background:var(--b50); padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  a { color:var(--b700); }
+  footer { text-align:center; color:var(--muted); font-size:12.5px; padding:8px 16px 30px; }
+  @media (max-width:640px) { header h1 { font-size:27px; } header .logo img { height:58px; } section { padding:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="roltec_logo.png" alt="Roltec Rolamentos"></div>
+  <h1>Roltec Bearing Desk</h1>
+  <p>Monthly sourcing decision support for <b>Roltec Rolamentos</b>, a São Paulo bearing refurbisher-distributor: for each product line, buy <b>NEW</b>, <b>REFURBISH</b> used cores, or <b>HOLD</b>. Code computes, the AI explains, the Director decides.</p>
+  <div class="chips">
+    <span class="chip">📦 300,294 import records (Comex Stat 2016–2026)</span>
+    <span class="chip">💱 Live PTAX exchange rates (Banco Central do Brasil)</span>
+    <span class="chip">📋 Decision Policy v1.0</span>
+    <span class="chip">👤 A person decides</span>
+  </div>
+</header>
+<main>
+  <div class="disclaimer">⚠️ AI can make mistakes; a person makes the final decision. Bearing Desk recommends – it never places an order. Sheet values (stock, prices, costs, hours) are illustrative for this case study, not Roltec's real figures.</div>
+
+  <section>
+    <h2>💬 Ask Bearing Desk</h2>
+    <div class="quick">
+      <button data-q="What should we do this month for every product line, and how are the workshop hours shared?">What should we do this month?</button>
+      <button data-q="Why is the spherical roller line at that level?">Why is spherical at that level?</button>
+      <button data-q="Which rows use rehearsal values, and how does the plan differ from the live plan?">Rehearsal what-if (Sheet test columns)</button>
+      <button data-q="What if the euro goes to 6.45?">What if the euro goes to 6.45?</button>
+      <button data-q="Which product line has had the most high-demand months, and is that rising?">Most high-demand months – rising?</button>
+      <button data-q="How much more do premium-origin bearings cost than Chinese ones, and what does that mean for refurbishing?">Premium vs Chinese prices</button>
+      <button data-q="Is the used SKF bearing my customer brought in genuine or counterfeit?">Out of scope: is this bearing genuine?</button>
+    </div>
+    <label for="question">Your question</label>
+    <textarea id="question" rows="2" placeholder="Ask about this month's plan, one product line, a what-if, or the big-data history"></textarea>
+    <button id="ask">Ask Bearing Desk</button>
+    <button id="refresh" class="secondary">↻ Refresh data only</button>
+    <button id="clearChat" class="secondary">Clear conversation</button>
+    <div class="muted">Every question re-reads the Sheet and the live exchange rates at that moment. The AI receives the plan computed by code, the policy and the stored big-data summary – never raw rows.</div>
+    <div id="askStatus" class="status"></div>
+    <div id="answer"></div>
+  </section>
+
+  <section>
+    <h2>📋 This month's plan <span class="muted" style="font-weight:500">computed by code from the Decision Policy – the working</span></h2>
+    <div id="tiles" class="tiles"></div>
+    <div id="planMeta" class="muted">Not loaded yet.</div>
+    <div class="scroll"><table id="planTable"></table></div>
+    <h3>Workshop hours (Rule 6: PRIORITY first, then refurb advantage over NEW per hour; tie-break lowest cover)</h3>
+    <div class="scroll"><table id="allocTable"></table></div>
+  </section>
+
+  <section>
+    <h2>📡 Live and stored sources used for the latest answer</h2>
+    <div id="sources" class="muted">Not loaded yet.</div>
+  </section>
+
+  <section>
+    <h2>📈 Big-data summary <span class="muted" style="font-weight:500">computed once from 209,367 bearing import rows and stored in summary.json</span></h2>
+    <div id="bigMeta" class="muted"></div>
+    <div class="scroll"><table id="bigTable"></table></div>
+    <div id="insights" class="muted"></div>
+  </section>
+
+  <section class="src">
+    <h2>📚 Sources, attribution and scope</h2>
+    <ul>
+      <li>Import history: Comex Stat, Secretaria de Comércio Exterior (SECEX/MDIC), Government of Brazil – imports of heading 8482 (ball and roller bearings), monthly, Jan 2016 – Nov 2026 (<code>api-comexstat.mdic.gov.br</code>). Brazilian open government data, attribution required. Summarised once in <a href="summary.json">summary.json</a>.</li>
+      <li>Live exchange rates: Banco Central do Brasil, PTAX bulletins (<code>olinda.bcb.gov.br/olinda/servico/PTAX</code>), read by your browser at every question; published each business day at about 10:00, 11:00, 12:00 and 13:00 Brasília time (closing bulletin at about 13:10). Backup if BCB is unreachable (via the Worker): AwesomeAPI, then European Central Bank reference rates (Frankfurter). Source: Banco Central do Brasil.</li>
+      <li>Product lines, stock, prices and workshop hours: Roltec's Google Sheet (illustrative values, not real company figures), read live at each question.</li>
+      <li>Decision rules: <a href="decision_policy.md">Decision Policy v1.0</a>. Not covered (Rule 7): taxes, customs classification and ICMS (accountant / customs broker); whether a bearing is genuine (the brand's authorised distributor); technical fitness of a refurbished bearing (Workshop Lead / manufacturer engineering); customer credit and individual prices; exchange-rate forecasts.</li>
+    </ul>
+  </section>
+</main>
+<footer>Roltec Bearing Desk · a decision-support prototype for an MSc case study · AI can make mistakes; a person makes the final decision.</footer>
+<script src="policy.js"></script>
+<script>
+// ==CONFIG== (no keys here: the AI key lives only in the Cloudflare Worker as a secret)
+const CONFIG = {
+  SHEET_ID: '1Dw1aaWzRVTEC1PAaCWt7n_NMUomEuiRTkXy9Ghlwyks',
+  WORKER_URL: 'https://bearing-desk.malfa-mariana.workers.dev',
+  UNITS_TAB: 'units',
+  SETTINGS_TAB: 'settings',
+  REQUIRED_COLUMNS: ['line_id','product_line','example_part','ncm','unit_weight_kg','stock_units','avg_monthly_sales','quote_currency','new_quote',
+    'sell_price_new_brl','core_cost_brl','refurb_cost_brl','refurb_hours','refurb_yield_pct','sell_price_refurb_brl','cores_available','notes',
+    'test_fx_rate','test_cores_available'],
+};
+// Developer test mode (index.html?local): reads local_units.csv / local_settings.csv and a worker on localhost. Not used by the live page.
+const LOCAL = new URLSearchParams(location.search).has('local');
+if (LOCAL) CONFIG.WORKER_URL = 'http://localhost:8787';
+const MONTHS = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (x, d = 2) => (x === null || x === undefined || !isFinite(x)) ? '–' : Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+let SUMMARY = null, POLICY_TEXT = '', LAST = null, CHAT = [];
+
+function parseCSV(text) {
+  const rows = []; let row = [], field = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') q = false;
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim() !== ''));
+}
+async function fetchText(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`${r.status} reading ${url.split('?')[0]}`);
+  return r.text();
+}
+async function loadTab(tab) {
+  const url = LOCAL ? `local_${tab}.csv?t=${Date.now()}` : `https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}&t=${Date.now()}`;
+  const rows = parseCSV(await fetchText(url));
+  const headers = rows[0].map(h => h.trim().toLowerCase());
+  return { headers, data: rows.slice(1).map(r => Object.fromEntries(headers.map((h, i) => [h, (r[i] || '').trim()]))) };
+}
+async function loadSheet() {
+  const [u, s] = await Promise.all([loadTab(CONFIG.UNITS_TAB), loadTab(CONFIG.SETTINGS_TAB)]);
+  const missing = CONFIG.REQUIRED_COLUMNS.filter(c => !u.headers.includes(c));
+  if (missing.length) throw new Error('Sheet tab "units" is missing columns: ' + missing.join(', '));
+  const settings = Object.fromEntries(s.data.map(r => [r.setting, r.value]));
+  return { units: u.data.filter(r => r.line_id), settings, url: `https://docs.google.com/spreadsheets/d/${CONFIG.SHEET_ID}`, fetched_at: new Date().toISOString() };
+}
+// Live source: the browser reads Banco Central do Brasil PTAX directly (public, no key, CORS open).
+// Backup only if that fails: the Worker /fx (AwesomeAPI, then ECB reference rates).
+const FX_CURRENCIES = ['USD', 'EUR', 'JPY'];
+function spDateMDY(offsetDays) {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  const [y, m, day] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d).split('-');
+  return `${m}-${day}-${y}`;
+}
+async function fetchJSONTimeout(url, ms = 9000) {
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, { cache: 'no-store', signal: c.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+async function ptaxBrowser(cur) {
+  const url = `https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)` +
+    `?@moeda='${cur}'&@dataInicial='${spDateMDY(-10)}'&@dataFinalCotacao='${spDateMDY(0)}'&$format=json&$select=cotacaoCompra,cotacaoVenda,dataHoraCotacao,tipoBoletim`;
+  const v = ((await fetchJSONTimeout(url)).value || []).filter(x => x.cotacaoVenda);
+  if (!v.length) throw new Error('no bulletins returned');
+  const last = v[v.length - 1];
+  return { rate: last.cotacaoVenda, buy: last.cotacaoCompra, time: last.dataHoraCotacao.slice(0, 16) + ' (Brasília)', bulletin: last.tipoBoletim,
+           source: 'BCB PTAX', check_url: 'https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes' };
+}
+async function loadFx() {
+  const out = { fetched_at_utc: new Date().toISOString(), rates: {}, errors: [] };
+  await Promise.all(FX_CURRENCIES.map(async cur => {
+    try { out.rates[cur] = await ptaxBrowser(cur); } catch (e) { out.errors.push(`${cur} BCB PTAX: ${e.message}`); }
+  }));
+  const missing = FX_CURRENCIES.filter(c => !out.rates[c]);
+  if (missing.length) {
+    try {
+      const w = await fetchJSONTimeout(CONFIG.WORKER_URL + '/fx', 15000);
+      missing.forEach(c => { if (w.rates && w.rates[c]) out.rates[c] = w.rates[c]; });
+      out.errors.push(...(w.errors || []).map(e => 'backup: ' + e));
+    } catch (e) { out.errors.push('backup worker /fx: ' + e.message); }
+  }
+  return out;
+}
+async function loadStatic() {
+  if (!SUMMARY) SUMMARY = JSON.parse(await fetchText('summary.json?t=' + Date.now()));
+  if (!POLICY_TEXT) POLICY_TEXT = await fetchText('decision_policy.md?t=' + Date.now());
+}
+function todaySP() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()); }
+
+async function gatherLive(question) {
+  await loadStatic();
+  const [sheet, fxr] = await Promise.all([loadSheet(), loadFx()]);
+  const fx = fxr.rates || {};
+  const today = todaySP();
+  const plan = BearingPolicy.computePlan({ units: sheet.units, settings: sheet.settings, summary: SUMMARY, fx, today });
+  const whatIf = BearingPolicy.parseWhatIf(question || '');
+  const whatIfPlan = whatIf ? BearingPolicy.computePlan({ units: sheet.units, settings: sheet.settings, summary: SUMMARY, fx, today, whatIf }) : null;
+  LAST = { sheet, fxr, fx, plan, whatIf, whatIfPlan, today, at: new Date().toISOString() };
+  render(LAST);
+  return LAST;
+}
+
+function actionClass(a) { return /\+/.test(a) ? 'a-MIX' : /^REFURB/.test(a) ? 'a-REFURB' : /^NEW/.test(a) ? 'a-NEW' : /^HOLD/.test(a) ? 'a-HOLD' : 'a-BAD'; }
+function render(L) {
+  const { plan, fx, fxr, sheet } = L;
+  const counts = { REFURB: 0, NEW: 0, HOLD: 0 };
+  plan.rows.forEach(r => { if (r.refurb_units) counts.REFURB++; if (r.new_units) counts.NEW++; if (r.action === 'HOLD') counts.HOLD++; });
+  const alerts = Object.entries(fx).filter(([c, v]) => SUMMARY.fx[c] && v.rate >= SUMMARY.fx[c].alert_rate).map(([c]) => c);
+  $('tiles').innerHTML = `
+    <div class="tile"><div class="t">Lines to refurbish</div><div class="n">${counts.REFURB}</div><div class="w">of ${plan.rows.length} product lines</div></div>
+    <div class="tile"><div class="t">Lines buying new</div><div class="n">${counts.NEW}</div><div class="w">at today's exchange rate</div></div>
+    <div class="tile"><div class="t">Hold</div><div class="n">${counts.HOLD}</div><div class="w">enough stock or tagged HOLD</div></div>
+    <div class="tile"><div class="t">Workshop hours</div><div class="n">${fmt(plan.hours_used, 1)} / ${fmt(plan.hours_total, 0)}</div><div class="w">${fmt(plan.hours_left, 1)} h left</div></div>
+    <div class="tile ${alerts.length ? 'alert' : ''}"><div class="t">FX alert</div><div class="n">${alerts.length ? alerts.join(', ') : 'none'}</div><div class="w">${alerts.length ? 'real weak vs 12-month avg (above P75)' : 'rates within normal range'}</div></div>`;
+  $('planMeta').innerHTML = `Plan for orders arriving in <b>${MONTHS[plan.next_month]}</b> (review date ${esc(L.today)}, São Paulo). Sheet read ${new Date(sheet.fetched_at).toLocaleString()}; rates: ${Object.entries(fx).map(([c, v]) => `${c} ${v.rate} (${esc(v.source)}, ${esc(v.bulletin)} ${esc(v.time)})`).join(' · ')}.` +
+    (plan.warnings.length ? `<div class="err">${plan.warnings.map(esc).join('<br>')}</div>` : '') + (L.fxr.errors && L.fxr.errors.length ? `<div class="err">Live source issues: ${L.fxr.errors.map(esc).join('; ')}</div>` : '');
+  $('planTable').innerHTML = `<tr><th>Line</th><th>Recommendation</th><th class="n">Stock / need</th><th class="n">Cover (months)</th><th class="n">Season idx (${MONTHS[plan.next_month]})</th>
+    <th class="n">Quote US$/kg vs market P25–P75</th><th class="n">Rate (BRL)</th><th class="n">NEW landed / margin</th><th class="n">REFURB cost / margin</th><th class="n">Switch rate</th><th>Why (rules) · working</th></tr>` +
+    plan.rows.map(r => {
+      if (r.action === 'NOT COVERED' || r.action === 'NO ADVICE') return `<tr><td><b>${esc(r.line_id)}</b></td><td><span class="pill a-BAD">${esc(r.action)}</span></td><td colspan="9" class="why">${esc(r.reasons.join('; '))}</td></tr>`;
+      const reh = r.flags.filter(f => /REHEARSAL|WHAT-IF/.test(f)).map(f => `<span class="reh">${esc(f)}</span>`).join(' ');
+      const flags = r.flags.filter(f => !/REHEARSAL|WHAT-IF/.test(f)).map(f => `<span class="flag">${esc(f)}</span>`).join('');
+      return `<tr>
+        <td><b>${esc(r.line_id)}</b><div class="muted">${esc(r.example_part)}</div>${reh}</td>
+        <td><span class="pill ${actionClass(r.action)}">${esc(r.action)}</span></td>
+        <td class="n">${fmt(r.stock_units, 0)} / ${fmt(r.need_units, 0)}</td>
+        <td class="n">${fmt(r.cover_months)}<div class="muted">target ${r.target_cover_months}</div></td>
+        <td class="n">${fmt(r.season_index)}${r.high_season ? '<div class="muted">high season</div>' : ''}</td>
+        <td class="n"><span class="band-${r.market_band}">${fmt(r.quote_usd_per_kg)}</span><div class="muted">${fmt(r.bench_p25)}–${fmt(r.bench_p75)} (${r.market_band})</div></td>
+        <td class="n">${r.quote_currency} ${r.fx_rate}</td>
+        <td class="n">R$ ${fmt(r.new_landed_brl)}<div class="muted">R$ ${fmt(r.new_margin_brl)} (${fmt(r.new_margin_pct, 1)}%)</div></td>
+        <td class="n">R$ ${fmt(r.refurb_unit_cost_brl)}<div class="muted">R$ ${fmt(r.refurb_margin_brl)} (${fmt(r.refurb_margin_pct, 1)}%)</div></td>
+        <td class="n">${r.fx_switch ? r.fx_switch : '–'}</td>
+        <td class="why">${esc(r.reasons.join('; '))}${flags}
+          <details class="work"><summary>where each number came from</summary><ul>
+            <li>Sheet: stock ${r.stock_units}, quote ${r.quote_currency} ${r.new_quote}, weight/sales/prices/cores/yield as in row <code>${esc(r.line_id)}</code>${r.notes ? `, notes "${esc(r.notes)}"` : ''}</li>
+            <li>Live: ${esc(r.fx_source)}</li>
+            <li>Big data (summary.json): season index ${r.season_index}, market P25/P50/P75 ${r.bench_p25}/${r.bench_p50}/${r.bench_p75} US$/kg, sea freight+insurance ${r.freight_ins_pct}%</li>
+            <li>Settings: import taxes ${r.import_tax_pct}%, usable cores ${r.max_refurb_units} (= ${r.cores_available_used} cores × yield), ${r.refurb_hours_per_unit} h per unit</li>
+          </ul></details></td></tr>`;
+    }).join('');
+  $('allocTable').innerHTML = `<tr><th>#</th><th>Line</th><th>PRIORITY</th><th class="n">Refurb advantage per hour (R$)</th><th class="n">Units wanted</th><th class="n">Units given</th><th class="n">Hours used</th><th class="n">Hours left after</th></tr>` +
+    (plan.allocation.length ? plan.allocation.map(a => `<tr><td>${a.position}</td><td>${esc(a.line_id)}</td><td>${a.priority ? 'yes' : ''}</td><td class="n">${fmt(a.advantage_per_hour)}</td><td class="n">${a.wanted_units}</td><td class="n">${a.refurb_units}</td><td class="n">${fmt(a.hours_used, 1)}</td><td class="n">${fmt(a.hours_left_after, 1)}</td></tr>`).join('')
+      : '<tr><td colspan="8">No line is recommended for refurbishment.</td></tr>');
+  $('sources').innerHTML = `<ul>
+    <li><b>Exchange rates (live, read now):</b> ${Object.entries(fx).map(([c, v]) => `${c}/BRL ${v.rate} – ${esc(v.source)} ${esc(v.bulletin)} bulletin, ${esc(v.time)}; FX-alert level ${SUMMARY.fx[c] ? SUMMARY.fx[c].alert_rate : '–'} (12-month average ${SUMMARY.fx[c] ? SUMMARY.fx[c].avg_12m : '–'}, ${SUMMARY.fx[c] ? SUMMARY.fx[c].avg_12m_period : ''})`).join('<br>')}<br>Check: <a href="https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes" target="_blank">BCB historical rates page</a>. Fetched ${esc(L.fxr.fetched_at_utc)} UTC.</li>
+    <li><b>Sheet (live, read now):</b> <a href="${esc(sheet.url)}" target="_blank">${esc(sheet.url)}</a> – ${sheet.units.length} product lines; settings ${Object.entries(sheet.settings).map(([k, v]) => `${esc(k)}=${esc(v)}`).join(', ')}.</li>
+    <li><b>Big-data summary (stored):</b> summary.json built ${esc(SUMMARY.built_at)} from ${SUMMARY.source.rows_used_after_filters.toLocaleString()} rows (${esc(SUMMARY.source.trade_period)}); benchmark window ${esc(SUMMARY.source.benchmark_window)}.</li></ul>`;
+  const ls = SUMMARY.lines;
+  $('bigMeta').innerHTML = `Premium-origin import prices, sea freight, last 36 months (US$/kg FOB, P25/P50/P75); season index for ${MONTHS[plan.next_month]}; high-demand months per year (months above the line's own 75th percentile of monthly kg).`;
+  $('bigTable').innerHTML = `<tr><th>Line</th><th>NCM</th><th class="n">P25 / P50 / P75</th><th class="n">China P50 (all modes)</th><th class="n">Premium ÷ China</th><th class="n">Season ${MONTHS[plan.next_month]}</th><th class="n">High-demand months 2016-18 → 2023-25</th></tr>` +
+    Object.entries(ls).map(([k, v]) => `<tr><td>${esc(k)}<div class="muted">${esc(v.name)}</div></td><td>${v.ncm}</td><td class="n">${v.sea_premium_usd_kg_p25} / ${v.sea_premium_usd_kg_p50} / ${v.sea_premium_usd_kg_p75}</td><td class="n">${v.china_usd_kg_p50}</td><td class="n">${v.premium_to_china_ratio}×</td><td class="n">${v.season_index[plan.next_month]}</td><td class="n">${v.high_demand_trend['2016-18']} → ${v.high_demand_trend['2023-25']} (${esc(v.high_demand_trend.label)})</td></tr>`).join('');
+  $('insights').innerHTML = '<ul>' + Object.entries(SUMMARY.market.insights).map(([k, v]) => `<li><b>${k}</b> ${esc(v)}</li>`).join('') + '</ul>';
+}
+
+const SYSTEM_PROMPT = `You are Roltec Bearing Desk, a decision-support assistant for the Managing Director (owner) of Roltec Rolamentos, a small bearing refurbisher-distributor in São Paulo, Brazil. The Sheet values are illustrative for an MSc case study, not Roltec's real figures. Each month the Managing Director decides, per product line, whether to buy NEW stock for resale, REFURBISH used cores in the workshop, or HOLD, and how to share the workshop's hours.
+
+How to answer:
+- The DATA block was fetched live at the moment of the question (Sheet + Banco Central do Brasil PTAX rates) and the PLAN in it was computed by code from the Decision Policy (included). Use the computed actions and numbers. Never recompute thresholds or invent a number that is not in DATA. If you think the computed plan breaks a rule, say so rather than changing it.
+- Show your working: for every line you discuss give the recommendation, the key numbers (stock cover vs target, season index, quote US$/kg vs market P25–P75, landed NEW cost and margin, REFURB cost and margin) and where each came from (Sheet, live PTAX bulletin with its date/time, or the big-data summary).
+- If any row uses a REHEARSAL value (test_fx_rate, test_cores_available) or a WHAT-IF from the question, say so plainly at the top. For a what-if, compare WHATIF_PLAN with the live PLAN and say what changes; make clear it is hypothetical.
+- For "what should we do this month": list every line with its action and a one-line reason, then the workshop-hours queue (Rule 6), then flags (FX alert, renegotiate, escalate) and any notes the Director should read.
+- For "why is X at that level": walk through Rules 2-6 for that row with its numbers, and give its reversing condition (switch rate, or the quote that would bring it back within market).
+- Big-data questions (history, high-demand months, seasonality, premium vs Chinese prices, FX history) are answered ONLY from BIG_DATA_SUMMARY; say which years/period the figures cover and that 2026 is January-November only. Note limits (origin country is a proxy for brand tier; a fixed threshold partly reflects market growth).
+- Out of scope (Policy Rule 7): taxes/customs/ICMS, whether a bearing is genuine or counterfeit, technical fitness of a refurbished bearing, customer credit or individual prices, exchange-rate forecasts, product lines not in the summary. Say honestly that Bearing Desk cannot answer and name where the question goes. Never guess.
+- If a source is down or a value is missing, say so instead of inventing.
+- Be concise, plain English, short bullets or a compact table. End every answer with: "Recommendation only – AI can make mistakes; the Director makes the final decision."`;
+
+function compactRows(rows) {
+  const keep = ['line_id','product_line','action','refurb_units','new_units','hold_units','need_units','stock_units','expected_demand','cover_months','target_cover_months','next_month','season_index','high_season',
+    'quote_currency','new_quote','fx_rate','fx_source','quote_usd_per_kg','bench_p25','bench_p50','bench_p75','market_band','max_quote_in_band_usd','freight_ins_pct','import_tax_pct',
+    'new_landed_brl','new_margin_brl','new_margin_pct','refurb_unit_cost_brl','refurb_margin_brl','refurb_margin_pct','refurb_margin_per_hour','refurb_advantage_per_hour','refurb_hours_per_unit','cores_available_used','max_refurb_units',
+    'queue_position','fx_switch','fx_new_floor','notes','tags','flags','reasons'];
+  return rows.map(r => Object.fromEntries(keep.filter(k => r[k] !== undefined).map(k => [k, r[k]])));
+}
+function dataBlock(L, q) {
+  const S = SUMMARY;
+  const big = { source: S.source, policy_constants: S.policy_constants, fx_history: S.fx, market: S.market,
+    lines: Object.fromEntries(Object.entries(S.lines).map(([k, v]) => [k, { ncm: v.ncm, name: v.name, sea_premium_usd_kg_p25: v.sea_premium_usd_kg_p25, sea_premium_usd_kg_p50: v.sea_premium_usd_kg_p50,
+      sea_premium_usd_kg_p75: v.sea_premium_usd_kg_p75, china_usd_kg_p50: v.china_usd_kg_p50, premium_to_china_ratio: v.premium_to_china_ratio, freight_ins_pct_sea: v.freight_ins_pct_sea,
+      season_index: v.season_index, high_season_months: v.high_season_months, high_demand_months_by_year: v.high_demand_months_by_year, high_demand_trend: v.high_demand_trend,
+      premium_usd_kg_by_year: v.premium_usd_kg_by_year, china_share_of_value_by_year: v.china_share_of_value_by_year }])) };
+  return {
+    asked_at: L.at, review_date_sao_paulo: L.today,
+    LIVE_FX: { rates: L.fx, fetched_at_utc: L.fxr.fetched_at_utc, errors: L.fxr.errors },
+    SHEET: { url: L.sheet.url, fetched_at: L.sheet.fetched_at, settings: L.sheet.settings },
+    PLAN: { next_month: L.plan.next_month, hours_total: L.plan.hours_total, hours_used: L.plan.hours_used, hours_left: L.plan.hours_left, allocation: L.plan.allocation, rows: compactRows(L.plan.rows), warnings: L.plan.warnings },
+    WHATIF: L.whatIf, WHATIF_PLAN: L.whatIfPlan ? { allocation: L.whatIfPlan.allocation, rows: compactRows(L.whatIfPlan.rows), hours_left: L.whatIfPlan.hours_left } : null,
+    BIG_DATA_SUMMARY: big,
+  };
+}
+function md(s) {
+  const lines = esc(s).split('\n'); let html = '', inList = false, table = [];
+  const inline = t => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+  const flushTable = () => {
+    if (!table.length) return;
+    const rows = table.filter(r => !/^\|?\s*:?-{2,}/.test(r)).map(r => r.replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim())));
+    html += '<table>' + rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('')}</tr>`).join('') + '</table>';
+    table = [];
+  };
+  for (const l of lines) {
+    if (/^\s*\|/.test(l)) { table.push(l.trim()); continue; } else flushTable();
+    if (/^\s*[-*] /.test(l)) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${inline(l.replace(/^\s*[-*] /, ''))}</li>`; continue; }
+    if (inList) { html += '</ul>'; inList = false; }
+    if (/^#{1,4} /.test(l)) html += `<p><b>${inline(l.replace(/^#+ /, ''))}</b></p>`;
+    else if (l.trim()) html += `<p>${inline(l)}</p>`;
+  }
+  flushTable(); if (inList) html += '</ul>';
+  return html;
+}
+function renderChat() {
+  const msgs = CHAT.slice().reverse();
+  $('answer').innerHTML = msgs.map((m, i) => `<details class="msg"${i === 0 ? ' open' : ''}>
+    <summary class="q"><span>Q: ${esc(m.q)}</span><span class="when">${esc(m.time)}</span></summary>
+    <div class="body">${md(m.a)}<div class="muted">${esc(m.meta)}</div></div></details>`).join('');
+}
+async function ask(q) {
+  if (!q.trim()) return;
+  $('ask').disabled = true;
+  $('askStatus').className = 'status'; $('askStatus').textContent = 'Reading the Sheet and the live exchange rates…';
+  try {
+    const live = await gatherLive(q);
+    $('askStatus').textContent = 'Asking the AI to explain the computed plan…';
+    const history = CHAT.slice(-3).flatMap(m => [{ role: 'user', content: m.q }, { role: 'assistant', content: m.a }]);
+    const messages = [...history, { role: 'user', content: `QUESTION: ${q}\n\nDECISION POLICY:\n${POLICY_TEXT}\n\nDATA (fetched live now; plan computed by code):\n${JSON.stringify(dataBlock(live, q))}` }];
+    const r = await fetch(CONFIG.WORKER_URL + '/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ system: SYSTEM_PROMPT, messages }) });
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || `worker returned ${r.status}`);
+    const u = j.usage || {};
+    CHAT.push({ q, a: j.text, time: new Date().toLocaleTimeString(), meta: `${j.provider} · ${j.model} · ${u.input_tokens ?? '?'} in / ${u.output_tokens ?? '?'} out tokens · data read ${new Date(live.at).toLocaleString()}` });
+    renderChat();
+    $('askStatus').className = 'status ok'; $('askStatus').textContent = 'Answered from data read at ' + new Date(live.at).toLocaleTimeString() + '.';
+  } catch (e) {
+    $('askStatus').className = 'status err'; $('askStatus').textContent = 'Could not answer: ' + e.message + ' – the computed plan below (if shown) is still valid code output.';
+  } finally { $('ask').disabled = false; }
+}
+document.querySelectorAll('.quick button').forEach(b => b.onclick = () => { $('question').value = b.dataset.q; ask(b.dataset.q); });
+$('ask').onclick = () => ask($('question').value);
+$('question').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask($('question').value); } });
+$('refresh').onclick = async () => { $('askStatus').className = 'status'; $('askStatus').textContent = 'Refreshing…'; try { await gatherLive(''); $('askStatus').textContent = 'Data refreshed.'; } catch (e) { $('askStatus').className = 'status err'; $('askStatus').textContent = e.message; } };
+$('clearChat').onclick = () => { CHAT = []; renderChat(); };
+$('refresh').click();
+</script>
+</body>
+</html>
