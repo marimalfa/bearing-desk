@@ -1,5 +1,5 @@
 # Decision Policy — Monthly sourcing plan (Bearing Desk)
-*Fictional São Paulo bearing refurbisher-distributor. Version 1.0, December 2026. Thresholds from `summary.json` (built 2026-12-13).*
+*Roltec Rolamentos, São Paulo (Sheet values are illustrative, not company data). Version 1.0, December 2026. Thresholds from `summary.json` (built 2026-12-13).*
 
 **1. Who decides, and by when.** The **Managing Director** (owner) approves the sourcing plan for each product line by the **5th working day of each month**, before any purchase order is placed or any used core is bought. The tool recommends; it never orders. The Workshop Lead confirms the hours in Rule 6. The decision and its reason are recorded in the Sheet `notes`.
 
