@@ -552,10 +552,10 @@ const SYSTEM_PROMPT = `You are Bearing Desk, a decision-support assistant for th
 How to answer:
 - The DATA block was fetched live at the moment of the question (Sheet + Banco Central do Brasil PTAX rates) and the PLAN in it was computed by code from the Decision Policy (included). Use the computed actions and numbers. Never recompute thresholds or invent a number that is not in DATA. If you think the computed plan breaks a rule, say so rather than changing it.
 - Show your working: for every line you discuss give the recommendation, the key numbers (stock cover vs target, season index, quote US$/kg vs market P25–P75, landed NEW cost and margin, REFURB cost and margin) and where each came from (Sheet, live PTAX bulletin with its date/time, or the import-data summary).
-- If any row uses a REHEARSAL value (test_fx_rate, test_cores_available) or a WHAT-IF from the question, say so plainly at the top. For a what-if, compare WHATIF_PLAN with the live PLAN and say what changes; make clear it is hypothetical.
+- If any row uses a REHEARSAL value (test_fx_rate, test_cores_available) or a WHAT-IF from the question, say so plainly at the top. For a what-if, use COMPUTED_ANSWERS.whatif_changes: state each line's live_action and whatif_action (the FINAL action after workshop hours and cores), and only then explain why; if the preferred option changes but the final action does not, say so in one sentence. Make clear it is hypothetical.
 - For "what should we do this month": list every line with its action and a one-line reason, then the workshop-hours queue (Rule 6), then flags (FX alert, renegotiate, escalate) and any notes the Managing Director should read.
 - For "why is X at that level": walk through Rules 2-6 for that row with its numbers, and give its reversing condition (switch rate, or the quote that would bring it back within market).
-- History questions (high-demand months, seasonality, premium vs Chinese prices, exchange-rate history) are answered ONLY from BIG_DATA_SUMMARY; say which years the figures cover and that 2026 is January-November only. Note limits (origin country is a proxy for brand tier; a fixed threshold partly reflects market growth).
+- History questions (high-demand months, seasonality, premium vs Chinese prices, exchange-rate history) are answered ONLY from COMPUTED_ANSWERS and BIG_DATA_SUMMARY. Rankings and totals are already computed in COMPUTED_ANSWERS – quote them, never re-rank or re-add yourself; say which years the figures cover and that 2026 is January-November only. Note limits (origin country is a proxy for brand tier; a fixed threshold partly reflects market growth).
 - Out of scope (Policy Rule 7): taxes/customs/ICMS, whether a bearing is genuine or counterfeit, technical fitness of a refurbished bearing, customer credit or individual prices, exchange-rate forecasts, product lines not in the summary. Say plainly that Bearing Desk cannot answer and name where the question goes. Never guess.
 - If a source is down or a value is missing, say so instead of inventing.
 - Write like a sharp colleague: plain English, short sentences, no filler or greetings. Use short bullets or a compact table. Keep most answers under 250 words. End with one line: "Recommendation only – AI can make mistakes; the Managing Director makes the final decision."`;
@@ -566,6 +566,32 @@ function compactRows(rows) {
     'new_landed_brl','new_margin_brl','new_margin_pct','refurb_unit_cost_brl','refurb_margin_brl','refurb_margin_pct','refurb_margin_per_hour','refurb_advantage_per_hour','refurb_hours_per_unit','cores_available_used','max_refurb_units',
     'queue_position','fx_switch','fx_new_floor','notes','tags','flags','reasons'];
   return rows.map(r => Object.fromEntries(keep.filter(k => r[k] !== undefined).map(k => [k, r[k]])));
+}
+function computedAnswers(L) {
+  const S = SUMMARY, inSheet = new Set(L.plan.rows.map(r => r.line_id));
+  const lines = Object.entries(S.lines).map(([id, v]) => ({ line_id: id, name: v.name, in_sheet: inSheet.has(id),
+    total_2016_to_nov2026: Object.values(v.high_demand_months_by_year).reduce((a, b) => a + b, 0),
+    months_2016_18: v.high_demand_trend['2016-18'], months_2023_25: v.high_demand_trend['2023-25'], trend: v.high_demand_trend.label }));
+  const leaders = (arr, k) => { const m = Math.max(...arr.map(x => x[k])); return arr.filter(x => x[k] === m).map(x => `${x.line_id} (${m})`).join(' and '); };
+  const rising = lines.filter(x => x.trend === 'rising').length;
+  const out = {
+    high_demand_months: {
+      definition: "months with imported kg at or above that line's own 75th percentile month (2016-2025); 2026 is January-November only",
+      most_2016_to_nov2026: leaders(lines, 'total_2016_to_nov2026'), most_2023_25: leaders(lines, 'months_2023_25'),
+      rising_lines: `${rising} of ${lines.length}`, caveat: 'total market kg grew about 76% from 2016 to 2025, so part of the rise is market growth',
+      ranking_total: lines.slice().sort((a, b) => b.total_2016_to_nov2026 - a.total_2016_to_nov2026),
+      ranking_2023_25: lines.slice().sort((a, b) => b.months_2023_25 - a.months_2023_25) },
+    premium_vs_china_per_kg: Object.entries(S.lines).map(([id, v]) => ({ line_id: id, premium_to_china_ratio: v.premium_to_china_ratio })).sort((a, b) => b.premium_to_china_ratio - a.premium_to_china_ratio),
+  };
+  if (L.whatIfPlan) {
+    const live = Object.fromEntries(L.plan.rows.map(r => [r.line_id, r]));
+    out.whatif_changes = L.whatIfPlan.rows.map(w => {
+      const r = live[w.line_id] || {};
+      return { line_id: w.line_id, live_action: r.action, whatif_action: w.action, final_action_changes: r.action !== w.action,
+        preferred_option_live: r.choice, preferred_option_whatif: w.choice, new_margin_live: r.new_margin_brl, new_margin_whatif: w.new_margin_brl, whatif_reasons: w.reasons };
+    }).filter(x => x.final_action_changes || x.preferred_option_live !== x.preferred_option_whatif || x.new_margin_live !== x.new_margin_whatif);
+  }
+  return out;
 }
 function dataBlock(L) {
   const S = SUMMARY;
@@ -580,12 +606,13 @@ function dataBlock(L) {
     SHEET: { url: L.sheet.url, fetched_at: L.sheet.fetched_at, settings: L.sheet.settings },
     PLAN: { next_month: L.plan.next_month, hours_total: L.plan.hours_total, hours_used: L.plan.hours_used, hours_left: L.plan.hours_left, allocation: L.plan.allocation, rows: compactRows(L.plan.rows), warnings: L.plan.warnings },
     WHATIF: L.whatIf, WHATIF_PLAN: L.whatIfPlan ? { allocation: L.whatIfPlan.allocation, rows: compactRows(L.whatIfPlan.rows), hours_left: L.whatIfPlan.hours_left } : null,
+    COMPUTED_ANSWERS: computedAnswers(L),
     BIG_DATA_SUMMARY: big,
   };
 }
 function md(s) {
   const lines = esc(s).split('\n'); let html = '', inList = false, table = [];
-  const inline = t => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+  const inline = t => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:]|$)/g, '$1<i>$2</i>').replace(/`(.+?)`/g, '<code>$1</code>');
   const flushTable = () => {
     if (!table.length) return;
     const rows = table.filter(r => !/^\|?\s*:?-{2,}/.test(r)).map(r => r.replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim())));
