@@ -94,6 +94,9 @@
       const cores = testCores !== null ? testCores : v('cores_available');
       if (testCores !== null) out.flags.push('REHEARSAL: test_cores_available');
       const maxRefUnits = Math.floor(cores * yieldPct / 100 + 1e-9);
+      // the Sheet inputs behind every number, passed on so the explanation never has to infer them
+      Object.assign(out, { unit_weight_kg: w, avg_monthly_sales: v('avg_monthly_sales'), sell_price_new_brl: sellNew, sell_price_refurb_brl: sellRef,
+        core_cost_brl: v('core_cost_brl'), refurb_cost_brl: v('refurb_cost_brl'), refurb_yield_pct: yieldPct, cores_available_sheet: v('cores_available') });
       Object.assign(out, { freight_ins_pct: freight, import_tax_pct: S.import_tax_pct,
         new_landed_brl: r2(newCost), new_margin_brl: r2(newMargin), new_margin_pct: r2(newPct),
         refurb_unit_cost_brl: r2(refCost), refurb_margin_brl: r2(refMargin), refurb_margin_pct: r2(refPct),

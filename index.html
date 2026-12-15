@@ -551,6 +551,7 @@ const SYSTEM_PROMPT = `You are Bearing Desk, a decision-support assistant for th
 
 How to answer:
 - The DATA block was fetched live at the moment of the question (Sheet + Banco Central do Brasil PTAX rates) and the PLAN in it was computed by code from the Decision Policy (included). Use the computed actions and numbers. Never recompute thresholds or invent a number that is not in DATA. If you think the computed plan breaks a rule, say so rather than changing it.
+- Every Sheet input (weight, prices, core and refurbishment costs, yield, cores) is in the row data – quote it, never derive or estimate it.
 - Show your working: for every line you discuss give the recommendation, the key numbers (stock cover vs target, season index, quote US$/kg vs market P25–P75, landed NEW cost and margin, REFURB cost and margin) and where each came from (Sheet, live PTAX bulletin with its date/time, or the import-data summary).
 - If any row uses a REHEARSAL value (test_fx_rate, test_cores_available) or a WHAT-IF from the question, say so plainly at the top. For a what-if, use COMPUTED_ANSWERS.whatif_changes: state each line's live_action and whatif_action (the FINAL action after workshop hours and cores), and only then explain why; if the preferred option changes but the final action does not, say so in one sentence. Make clear it is hypothetical.
 - For "what should we do this month": list every line with its action and a one-line reason, then the workshop-hours queue (Rule 6), then flags (FX alert, renegotiate, escalate) and any notes the Managing Director should read.
@@ -561,8 +562,8 @@ How to answer:
 - Write like a sharp colleague: plain English, short sentences, no filler or greetings. Use short bullets or a compact table. Keep most answers under 250 words. End with one line: "Recommendation only – AI can make mistakes; the Managing Director makes the final decision."`;
 
 function compactRows(rows) {
-  const keep = ['line_id','product_line','action','refurb_units','new_units','hold_units','need_units','stock_units','expected_demand','cover_months','target_cover_months','next_month','season_index','high_season',
-    'quote_currency','new_quote','fx_rate','fx_source','quote_usd_per_kg','bench_p25','bench_p50','bench_p75','market_band','max_quote_in_band_usd','freight_ins_pct','import_tax_pct',
+  const keep = ['line_id','product_line','example_part','action','refurb_units','new_units','hold_units','need_units','stock_units','avg_monthly_sales','expected_demand','cover_months','target_cover_months','next_month','season_index','high_season',
+    'quote_currency','new_quote','unit_weight_kg','sell_price_new_brl','sell_price_refurb_brl','core_cost_brl','refurb_cost_brl','refurb_yield_pct','cores_available_sheet','fx_rate','fx_source','quote_usd_per_kg','bench_p25','bench_p50','bench_p75','market_band','max_quote_in_band_usd','freight_ins_pct','import_tax_pct',
     'new_landed_brl','new_margin_brl','new_margin_pct','refurb_unit_cost_brl','refurb_margin_brl','refurb_margin_pct','refurb_margin_per_hour','refurb_advantage_per_hour','refurb_hours_per_unit','cores_available_used','max_refurb_units',
     'queue_position','fx_switch','fx_new_floor','notes','tags','flags','reasons'];
   return rows.map(r => Object.fromEntries(keep.filter(k => r[k] !== undefined).map(k => [k, r[k]])));
