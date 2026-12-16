@@ -61,8 +61,8 @@ h1, h2 { font-weight:600; letter-spacing:-.02em; margin:0; }
 h2 { font-size:20px; }
 
 /* lead */
-.lead { display:grid; gap:24px; padding:40px 0 32px; }
-@media (min-width:980px) { .lead { grid-template-columns:7fr 5fr; gap:48px; } }
+.lead { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; padding:40px 0 32px; }
+@media (min-width:980px) { .lead { grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:48px; } }
 .summary h1 { font-size:clamp(26px, 3.4vw, 40px); line-height:1.1; max-width:18ch; }
 .summary .lede { color:var(--ink-2); font-size:16px; max-width:56ch; margin:16px 0 28px; }
 .kpis { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); border-top:1px solid var(--line-2); margin:0; }
@@ -83,8 +83,8 @@ h2 { font-size:20px; }
 .hours-legend .num { color:var(--ink-2); }
 
 /* ask panel */
-.ask { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-l); padding:24px; align-self:start; }
-@media (min-width:980px) { .ask { position:sticky; top:16px; max-height:calc(100vh - 32px); overflow:auto; } }
+.ask { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-l); padding:24px; align-self:start; min-width:0; }
+@media (min-width:980px) { .ask { position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto; overflow-x:hidden; } }
 .ask h2 { margin-bottom:4px; }
 .ask .hint { color:var(--muted); font-size:13px; margin:0 0 16px; }
 .ask form { display:flex; gap:8px; align-items:flex-end; border:1px solid var(--line-2); border-radius:var(--r-m); padding:8px 8px 8px 12px; background:#fff; transition:border-color .2s, box-shadow .2s; }
@@ -104,30 +104,45 @@ h2 { font-size:20px; }
 .status.err { color:var(--red-ink); }
 .status .dots::after { content:""; animation:dots 1.2s steps(4) infinite; }
 @keyframes dots { 0% { content:""; } 25% { content:"."; } 50% { content:".."; } 75% { content:"..."; } }
-.thread { margin-top:8px; display:grid; gap:0; }
+.thread { margin-top:8px; display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
 .thread-tools { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 4px; }
-.turn { border-top:1px solid var(--line); animation:fade .3s ease both; }
-.turn > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:16px 1fr auto; gap:8px; align-items:start; padding:12px 4px; border-radius:var(--r-s); transition:background .15s; }
+.turn { border-top:1px solid var(--line); animation:fade .3s ease both; min-width:0; }
+.turn > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:8px; align-items:start; padding:12px 4px; border-radius:var(--r-s); transition:background .15s; }
 .turn > summary::-webkit-details-marker { display:none; }
 .turn > summary:hover { background:var(--paper); }
+.turn > summary:focus { outline:none; }
+.turn > summary:focus-visible { outline:2px solid var(--ink); outline-offset:-2px; }
 .turn > summary .chev { width:16px; height:16px; margin-top:2px; color:var(--muted); transition:transform .2s; }
 .turn[open] > summary .chev { transform:rotate(90deg); color:var(--ink); }
-.turn .q { font-weight:600; font-size:14px; }
+.turn .q { font-weight:600; font-size:14px; min-width:0; overflow-wrap:break-word; }
 .turn .preview { display:block; font-weight:400; font-size:12.5px; color:var(--muted); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
 .turn[open] .preview { display:none; }
 .turn time { font:400 12px var(--mono); color:var(--muted); white-space:nowrap; margin-top:2px; }
-.turn .body { padding:0 4px 16px 28px; }
+.turn .body { padding:0 4px 20px 28px; }
 .turn .latest { font:500 10.5px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--red); margin-left:8px; }
-.turn .a { font-size:14.5px; line-height:1.6; color:var(--ink); }
-.turn .a p { margin:8px 0; }
-.turn .a ul { margin:8px 0; padding-left:20px; }
-.turn .a li { margin:4px 0; }
+.turn .a { font-size:14.5px; line-height:1.6; color:var(--ink-2); overflow-wrap:break-word; }
+.turn .a b { color:var(--ink); font-weight:600; }
+.turn .a > p:first-child:not(.h) { font-size:15.5px; line-height:1.5; color:var(--ink); margin-top:0; }
+.turn .a p { margin:10px 0; }
+.turn .a ul, .turn .a ol { margin:6px 0 10px; padding-left:18px; }
+.turn .a ol { padding-left:22px; }
+.turn .a .h { font:500 11.5px var(--mono); letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin:18px 0 2px; }
+.turn .a > .h:first-child { margin-top:0; }
+.turn .a li { margin:0; padding:8px 0; border-bottom:1px solid var(--line); }
+.turn .a li:last-child { border-bottom:0; }
+.turn .a li::marker { color:var(--muted); }
+.turn .a .callout { background:var(--paper); border-left:3px solid var(--red); border-radius:0 var(--r-s) var(--r-s) 0; padding:10px 12px; color:var(--ink); }
+.turn .a .disclaimer { font-size:12.5px; color:var(--muted); margin-top:14px; }
 .turn .a table { border-collapse:collapse; width:100%; font-size:12.5px; margin:8px 0; display:block; overflow-x:auto; }
 .turn .a th, .turn .a td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
 .turn .a th { font-weight:500; color:var(--muted); font-size:12px; }
 .turn .a code { font-family:var(--mono); font-size:12.5px; background:var(--paper); padding:1px 4px; border-radius:3px; }
 .turn .meta { font:400 11.5px var(--mono); color:var(--muted); margin-top:8px; }
 .turn.loading { padding:12px 4px 16px; }
+.turn.failed { padding:14px 4px 16px 4px; }
+.turn.failed .fail-box { margin-top:8px; background:var(--red-bg); border-radius:var(--r-m); padding:12px 14px; font-size:14px; color:var(--ink); }
+.turn.failed .fail-box p { margin:0 0 10px; }
+.turn.failed .fail-box .tech { font:400 11.5px var(--mono); color:var(--muted); margin:0 0 10px; overflow-wrap:anywhere; }
 .turn.loading .a { margin:8px 0 0 28px; height:56px; border-radius:var(--r-s); background:linear-gradient(90deg, #f0efeb 0%, #f8f7f4 50%, #f0efeb 100%); background-size:200% 100%; animation:shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position:-200% 0; } }
 @keyframes fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
@@ -566,19 +581,26 @@ const SYSTEM_PROMPT = `You are Bearing Desk, a decision-support assistant for th
 How to answer:
 - The DATA block was fetched live at the moment of the question (Sheet + Banco Central do Brasil PTAX rates) and the PLAN in it was computed by code from the Decision Policy (included). Use the computed actions and numbers. Never recompute thresholds or invent a number that is not in DATA. If you think the computed plan breaks a rule, say so rather than changing it.
 - Every Sheet input (weight, prices, core and refurbishment costs, yield, cores) is in the row data – quote it, never derive or estimate it.
+- When a line refurbishes fewer units than it needs, its refurb_capped_by says why – usable cores or workshop hours. Give exactly that reason; never say hours ran out when the cap was cores, or the other way round.
 - Show your working: for every line you discuss give the recommendation, the key numbers (stock cover vs target, season index, quote US$/kg vs market P25–P75, landed NEW cost and margin, REFURB cost and margin) and where each came from (Sheet, live PTAX bulletin with its date/time, or the import-data summary).
 - If any row uses a rehearsal value from the Sheet's test columns, or the question asks a what-if, say so plainly at the top. For a what-if, open with COMPUTED_ANSWERS.whatif_headline (you may reword it, never contradict it), then use COMPUTED_ANSWERS.whatif_changes: for each affected product, say what today's plan does and what the what-if plan would do (the FINAL action, after workshop hours and cores), then explain why in one or two sentences. If the preferred option changes but the final action does not, say so simply. Make clear it is hypothetical.
+- Totals (how many lines or units are NEW, REFURB or HOLD, hours used) are already counted in COMPUTED_ANSWERS.plan_totals – quote them, never count yourself.
 - For "what should we do this month": list every line with its action and a one-line reason, then the workshop-hours queue (Rule 6), then flags (FX alert, renegotiate, escalate) and any notes the Managing Director should read.
-- For "why is X at that level": walk through Rules 2-6 for that row with its numbers, and give its reversing condition (switch rate, or the quote that would bring it back within market).
+- For "why is X at that level": open with the action and the main reason in one sentence. Then five short bullets, each starting with a bold plain label and ending with the rule in brackets: **Stock and demand** (Rule 2), **Price check** (Rule 2), **Costs at today's rate** (Rule 3), **New or refurbish** (Rule 5), **Workshop hours** (Rule 6); mention notes or rehearsal values (Rule 4) only if the row has them. Then a separate final paragraph starting "**What would change this:**" with its reversing condition (switch rate, or the quote that would bring it back within market). Do not invent other rule names.
 - History questions (high-demand months, seasonality, premium vs Chinese prices, exchange-rate history) are answered ONLY from COMPUTED_ANSWERS and BIG_DATA_SUMMARY. Rankings and totals are already computed in COMPUTED_ANSWERS – quote them, never re-rank or re-add yourself; say which years the figures cover and that 2026 is January-November only. Note limits (origin country is a proxy for brand tier; a fixed threshold partly reflects market growth).
 - Covered with the data you have (Policy Rule 7): (a) import-tax what-ifs – "what if import tax is 30%?" – use WHATIF_PLAN and COMPUTED_ANSWERS.whatif_changes, and say the tool models one simplified, illustrative tax rate from the Sheet, not the actual tax rules; (b) our selling prices, costs and margins per line, from the row data; (c) exchange-rate questions, answered with COMPUTED_ANSWERS.fx_today (today's rate vs its 12-month average, already computed – quote pct_vs_12m_avg, never recompute it), COMPUTED_ANSWERS.fx_spike_history (Central Bank history: how often past spikes reversed within 3 months) and each line's switch rate – never a forecast of where the rate will go; (d) workshop-hours what-ifs ("what if we had 120 hours?").
 - Out of scope (Policy Rule 7): detailed tax and customs rules (ICMS rates, classification, recoverable credits), whether a bearing is genuine or counterfeit, technical fitness of a refurbished bearing for an application, customer credit or a price for a specific customer, exchange-rate forecasts, product lines not in the summary. Say plainly that Bearing Desk cannot answer, give the related figure it does have if one exists (e.g. the simplified tax rate, our list selling price, the FX history), and name where the question goes. Never guess.
 - If a source is down or a value is missing, say so instead of inventing.
 How to write (the reader is a busy business owner, not a programmer):
 - Start with the answer in one plain sentence, then the working in short bullets (or a small table). Keep most answers under 200 words.
+- Keep each bullet to one or two short sentences: the bold label, then the key numbers. Leave out numbers the owner does not need for that question.
+- Give sources briefly in brackets at the end of a bullet, e.g. (your Sheet), (Central Bank rate, 16 Dec 12:11), (import data). Write dates as "16 Dec", never as 2026-12-16.
 - Never show code names or field names, not even in brackets: no ball_other, ball_radial, taper_radial, taper_other, spherical (as a code), needle, cyl_radial, cyl_other, other_roller. Say "angular-contact ball bearings", not ball_other; "today's plan" and "in the what-if", not live_action or whatif_action; "core cost", not core_cost_brl; "rehearsal value", not test_fx_rate. Never mention PLAN, WHATIF_PLAN, COMPUTED_ANSWERS, BIG_DATA_SUMMARY or JSON, and never write "action code".
 - Name sources in plain words: "your Sheet", "today's Central Bank rate (PTAX, date and time)", "ten years of import data (Comex Stat)".
 - Money as R$ 1,696 (whole reais; cents only below R$ 100), percentages as whole numbers, exchange rates with 4 decimals. Refer to rules as (Rule 5).
+- Quote demand, stock cover and US$/kg exactly as given (e.g. 8.56 units, 0.70 months, US$ 14.03/kg); never round them to whole numbers. The highest quote still inside the market band (max_quote_in_band_usd) is a price per bearing, not per kg; say "per bearing" if you mention it.
+- Use plain characters such as ≥, ≤, × and →. Never write LaTeX or $…$ maths notation.
+- The statistic on whether past exchange-rate spikes reversed comes from the Central Bank's rate history, not from the Sheet; say so.
 - No greetings or filler. End with one line: "Recommendation only – AI can make mistakes; the Managing Director makes the final decision."`;
 
 function compactRows(rows) {
@@ -586,7 +608,13 @@ function compactRows(rows) {
     'quote_currency','new_quote','unit_weight_kg','sell_price_new_brl','sell_price_refurb_brl','core_cost_brl','refurb_cost_brl','refurb_yield_pct','cores_available_sheet','fx_rate','fx_source','quote_usd_per_kg','bench_p25','bench_p50','bench_p75','market_band','max_quote_in_band_usd','freight_ins_pct','import_tax_pct',
     'new_landed_brl','new_margin_brl','new_margin_pct','refurb_unit_cost_brl','refurb_margin_brl','refurb_margin_pct','refurb_margin_per_hour','refurb_advantage_per_hour','refurb_hours_per_unit','cores_available_used','max_refurb_units',
     'queue_position','fx_switch','fx_new_floor','notes','tags','flags','reasons'];
-  return rows.map(r => Object.fromEntries(keep.filter(k => r[k] !== undefined).map(k => [k, r[k]])));
+  const cap = r => {   // what limited refurbishing on this line (Rule 6), stated so the AI never has to infer it
+    const why = (r.reasons || []).join(' ');
+    if (/workshop hours ran out/.test(why)) return `workshop hours: only ${r.refurb_units} unit(s) fitted in the hours left when this line's turn came in the queue (position ${r.queue_position})`;
+    if (/not enough usable cores/.test(why)) return `usable cores, not hours: ${r.cores_available_used} cores × ${r.refurb_yield_pct}% yield = ${r.max_refurb_units} refurbishable units`;
+    return undefined;
+  };
+  return rows.map(r => Object.fromEntries([...keep.filter(k => r[k] !== undefined).map(k => [k, r[k]]), ...(cap(r) ? [['refurb_capped_by', cap(r)]] : [])]));
 }
 function computedAnswers(L) {
   const S = SUMMARY, inSheet = new Set(L.plan.rows.map(r => r.line_id));
@@ -606,6 +634,14 @@ function computedAnswers(L) {
       rate_now: v.rate, source: `${v.source} ${v.bulletin || ''} ${v.time || ''}`.trim(), avg_12m: h.avg_12m, avg_12m_period: h.avg_12m_period,
       pct_vs_12m_avg: h.avg_12m ? Math.round((v.rate / h.avg_12m - 1) * 1000) / 10 : null, fx_alert_level: h.alert_rate, above_alert_level: h.alert_rate ? v.rate >= h.alert_rate : null }]; })),
     fx_spike_history: { source: 'Banco Central do Brasil exchange-rate history (PTAX), 2016-2026', ...(S.market.fx_spike_test || {}) },
+    plan_totals: (() => {   // counted in code so the opening sentence of a plan answer cannot miscount
+      const R = L.plan.rows, names = f => R.filter(f).map(r => r.product_line);
+      const newL = names(r => r.new_units > 0), refL = names(r => r.refurb_units > 0), holdL = names(r => !(r.new_units > 0) && !(r.refurb_units > 0));
+      return { product_lines: R.length, lines_buying_new: newL.length, new_units: R.reduce((a, r) => a + (r.new_units || 0), 0), new_lines: newL,
+        lines_refurbishing: refL.length, refurb_units: R.reduce((a, r) => a + (r.refurb_units || 0), 0), refurb_lines: refL,
+        lines_on_hold_or_back_order: holdL, workshop_hours_used: L.plan.hours_used, workshop_hours_total: L.plan.hours_total,
+        note: 'a line can both refurbish and buy new, so the line counts overlap' };
+    })(),
     premium_vs_china_per_kg: Object.entries(S.lines).map(([id, v]) => ({ line_id: id, premium_to_china_ratio: v.premium_to_china_ratio })).sort((a, b) => b.premium_to_china_ratio - a.premium_to_china_ratio),
   };
   if (L.whatIfPlan) {
@@ -642,8 +678,14 @@ function dataBlock(L) {
     BIG_DATA_SUMMARY: big,
   };
 }
+function delatex(s) {   // models sometimes write maths as LaTeX; show plain symbols instead
+  const map = { ge: '≥', geq: '≥', le: '≤', leq: '≤', times: '×', cdot: '·', rightarrow: '→', to: '→', approx: '≈', neq: '≠', pm: '±', div: '÷' };
+  return String(s || '').replace(/\$\s*\\(ge|geq|le|leq|times|cdot|rightarrow|to|approx|neq|pm|div)\s*\$/g, (_, k) => map[k])
+    .replace(/\\(ge|geq|le|leq|times|cdot|rightarrow|approx|neq|pm|div)\b/g, (_, k) => map[k]).replace(/\\%/g, '%')
+    .replace(/ >= /g, ' ≥ ').replace(/ <= /g, ' ≤ ');
+}
 function md(s) {
-  const lines = esc(s).split('\n'); let html = '', inList = false, table = [];
+  const lines = esc(delatex(s)).split('\n'); let html = '', inList = '', table = [];
   const inline = t => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:]|$)/g, '$1<i>$2</i>').replace(/`(.+?)`/g, '<code>$1</code>');
   const flushTable = () => {
     if (!table.length) return;
@@ -653,12 +695,22 @@ function md(s) {
   };
   for (const l of lines) {
     if (/^\s*\|/.test(l)) { table.push(l.trim()); continue; } else flushTable();
-    if (/^\s*[-*] /.test(l)) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${inline(l.replace(/^\s*[-*] /, ''))}</li>`; continue; }
-    if (inList) { html += '</ul>'; inList = false; }
-    if (/^#{1,4} /.test(l)) html += `<p><b>${inline(l.replace(/^#+ /, ''))}</b></p>`;
-    else if (l.trim()) html += `<p>${inline(l)}</p>`;
+    const kind = /^\s*[-*•] /.test(l) ? 'ul' : /^\s*\d{1,2}[.)] /.test(l) ? 'ol' : '';
+    if (kind) {
+      if (inList !== kind) { if (inList) html += `</${inList}>`; html += `<${kind}>`; inList = kind; }
+      html += `<li>${inline(l.replace(/^\s*([-*•]|\d{1,2}[.)]) /, ''))}</li>`; continue;
+    }
+    if (!l.trim() && inList) continue;   // a blank line inside a list does not end it
+    if (inList) { html += `</${inList}>`; inList = ''; }
+    if (/^#{1,4} /.test(l)) html += `<p class="h">${inline(l.replace(/^#+ /, '')).replace(/<\/?b>/g, '')}</p>`;
+    else if (l.trim()) {
+      const t = inline(l.trim()), plain = t.replace(/<[^>]+>/g, '');
+      const cls = /^Recommendation only/i.test(plain) ? ' class="disclaimer"'
+        : /^(<b>)?\s*(What would change|Reversing condition|What changes|Switch point|Watch)/i.test(t) ? ' class="callout"' : '';
+      html += `<p${cls}>${t}</p>`;
+    }
   }
-  flushTable(); if (inList) html += '</ul>';
+  flushTable(); if (inList) html += `</${inList}>`;
   return html;
 }
 const CHEV = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -675,17 +727,33 @@ function renderChat(pendingQ) {
       <div class="body"><div class="a">${md(m.a)}</div><div class="meta">${esc(m.meta)}</div></div>
     </details>`);
   if (pendingQ) turns.unshift(`<article class="turn loading"><div class="q">${esc(pendingQ)}</div><div class="a" aria-hidden="true"></div></article>`);
+  else if (FAILED) turns.unshift(`<article class="turn failed"><div class="q">${esc(FAILED.q)}</div><div class="fail-box"><p>${esc(FAILED.msg)} The plan and numbers on this page are still valid.</p><p class="tech">${esc(FAILED.tech)}</p><button class="btn btn-quiet" id="retryAsk" type="button">Try again</button></div></article>`);
   const tools = n ? `<div class="thread-tools">${n > 1 ? '<button class="btn btn-quiet" id="expandAll" type="button">Expand all</button><button class="btn btn-quiet" id="collapseAll" type="button">Minimise all</button>' : ''}<button class="btn btn-quiet" id="clearChat" type="button">Clear conversation</button></div>` : '';
   $('answer').innerHTML = turns.join('') + tools;
   document.querySelectorAll('#answer details.turn').forEach(d => d.addEventListener('toggle', () => { const m = CHAT[+d.dataset.i]; if (m) m.open = d.open; }));
   const setAll = open => { CHAT.forEach(m => (m.open = open)); renderChat(); };
   if ($('expandAll')) $('expandAll').onclick = () => setAll(true);
   if ($('collapseAll')) $('collapseAll').onclick = () => setAll(false);
-  if ($('clearChat')) $('clearChat').onclick = () => { CHAT = []; renderChat(); };
+  if ($('clearChat')) $('clearChat').onclick = () => { CHAT = []; FAILED = null; renderChat(); };
+  if ($('retryAsk')) $('retryAsk').onclick = () => ask(FAILED.q);
+}
+let FAILED = null;   // last question the AI could not answer (shown as a card with "Try again")
+const BUSY = e => [429, 500, 502, 503, 504, 529].includes(e.status) || /no answer within|did not answer|overloaded|unavailable|failed to fetch|fetch failed|network/i.test(e.message || '');
+function friendly(e) {
+  const m = String(e.message || ''), code = e.status || (m.match(/\b(\d{3})\b/) || [])[1];
+  if (e.status === 429 || /\b429\b/.test(m)) return 'Google’s free AI allowance is busy right now (too many questions in the last minute). Wait a minute and try again.';
+  if (/\b(503|529|500|502)\b/.test(m) || [500, 502, 503, 529].includes(e.status)) return 'Google’s AI service is overloaded right now and did not answer. This happens on the free tier at busy times; try again in a minute.';
+  if (/no answer within|did not answer|\b504\b/.test(m)) return 'The AI took too long to answer. Try again in a minute.';
+  if (/failed to fetch|fetch failed|network/i.test(m)) return 'The connection to the AI service dropped. Check the internet connection and try again.';
+  if (e.status === 403) return 'The AI service refused this request (the page address is not on the allowed list).';
+  return 'The AI could not answer this time' + (code ? ` (error ${code})` : '') + '. Try again in a minute.';
+}
+async function askWorker(body) {
+  return fetchJSONTimeout(CONFIG.WORKER_URL + '/ask', 110000, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
 }
 async function ask(q) {
   q = (q || '').trim(); if (!q) return;
-  $('ask').disabled = true;
+  $('ask').disabled = true; FAILED = null;
   const st = $('askStatus'); st.className = 'status'; st.innerHTML = 'Reading the Sheet and today’s Central Bank rate<span class="dots"></span>';
   renderChat(q);
   try {
@@ -693,15 +761,21 @@ async function ask(q) {
     st.innerHTML = 'Writing the explanation – usually 10 to 30 seconds<span class="dots"></span>';
     const history = CHAT.slice(-3).flatMap(m => [{ role: 'user', content: m.q }, { role: 'assistant', content: m.a }]);
     const messages = [...history, { role: 'user', content: `QUESTION: ${q}\n\nDECISION POLICY:\n${POLICY_TEXT}\n\nDATA (fetched live now; plan computed by code):\n${JSON.stringify(dataBlock(live))}` }];
-    const j = await fetchJSONTimeout(CONFIG.WORKER_URL + '/ask', 110000, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ system: SYSTEM_PROMPT, messages }) });
+    const body = JSON.stringify({ system: SYSTEM_PROMPT, messages });
+    let j;
+    try { j = await askWorker(body); }
+    catch (e) {
+      if (!BUSY(e)) throw e;
+      st.innerHTML = 'Google’s AI service is busy – trying once more<span class="dots"></span>';
+      await new Promise(r => setTimeout(r, 5000));
+      j = await askWorker(body);
+    }
     const u = j.usage || {};
     CHAT.forEach(m => (m.open = false));
     CHAT.push({ open: true, q, a: j.text || '(empty answer)', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), meta: `${j.model} · ${u.input_tokens ?? '?'} in / ${u.output_tokens ?? '?'} out tokens · data read ${new Date(live.at).toLocaleTimeString()}` });
-    st.textContent = '';
   } catch (e) {
-    st.className = 'status err';
-    st.textContent = `The AI could not answer this time (${e.message}). The plan on this page is still valid – try again in a minute.`;
-  } finally { renderChat(); $('ask').disabled = false; }
+    FAILED = { q, msg: friendly(e), tech: 'Details: ' + String(e.message || e) };
+  } finally { st.className = 'status'; st.textContent = ''; renderChat(); $('ask').disabled = false; }
 }
 $('askForm').addEventListener('submit', e => { e.preventDefault(); ask($('question').value); });
 $('question').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask($('question').value); } });
