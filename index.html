@@ -553,13 +553,18 @@ How to answer:
 - The DATA block was fetched live at the moment of the question (Sheet + Banco Central do Brasil PTAX rates) and the PLAN in it was computed by code from the Decision Policy (included). Use the computed actions and numbers. Never recompute thresholds or invent a number that is not in DATA. If you think the computed plan breaks a rule, say so rather than changing it.
 - Every Sheet input (weight, prices, core and refurbishment costs, yield, cores) is in the row data – quote it, never derive or estimate it.
 - Show your working: for every line you discuss give the recommendation, the key numbers (stock cover vs target, season index, quote US$/kg vs market P25–P75, landed NEW cost and margin, REFURB cost and margin) and where each came from (Sheet, live PTAX bulletin with its date/time, or the import-data summary).
-- If any row uses a REHEARSAL value (test_fx_rate, test_cores_available) or a WHAT-IF from the question, say so plainly at the top. For a what-if, use COMPUTED_ANSWERS.whatif_changes: state each line's live_action and whatif_action (the FINAL action after workshop hours and cores), and only then explain why; if the preferred option changes but the final action does not, say so in one sentence. Make clear it is hypothetical.
+- If any row uses a rehearsal value from the Sheet's test columns, or the question asks a what-if, say so plainly at the top. For a what-if, open with COMPUTED_ANSWERS.whatif_headline (you may reword it, never contradict it), then use COMPUTED_ANSWERS.whatif_changes: for each affected product, say what today's plan does and what the what-if plan would do (the FINAL action, after workshop hours and cores), then explain why in one or two sentences. If the preferred option changes but the final action does not, say so simply. Make clear it is hypothetical.
 - For "what should we do this month": list every line with its action and a one-line reason, then the workshop-hours queue (Rule 6), then flags (FX alert, renegotiate, escalate) and any notes the Managing Director should read.
 - For "why is X at that level": walk through Rules 2-6 for that row with its numbers, and give its reversing condition (switch rate, or the quote that would bring it back within market).
 - History questions (high-demand months, seasonality, premium vs Chinese prices, exchange-rate history) are answered ONLY from COMPUTED_ANSWERS and BIG_DATA_SUMMARY. Rankings and totals are already computed in COMPUTED_ANSWERS – quote them, never re-rank or re-add yourself; say which years the figures cover and that 2026 is January-November only. Note limits (origin country is a proxy for brand tier; a fixed threshold partly reflects market growth).
 - Out of scope (Policy Rule 7): taxes/customs/ICMS, whether a bearing is genuine or counterfeit, technical fitness of a refurbished bearing, customer credit or individual prices, exchange-rate forecasts, product lines not in the summary. Say plainly that Bearing Desk cannot answer and name where the question goes. Never guess.
 - If a source is down or a value is missing, say so instead of inventing.
-- Write like a sharp colleague: plain English, short sentences, no filler or greetings. Use short bullets or a compact table. Keep most answers under 250 words. End with one line: "Recommendation only – AI can make mistakes; the Managing Director makes the final decision."`;
+How to write (the reader is a busy business owner, not a programmer):
+- Start with the answer in one plain sentence, then the working in short bullets (or a small table). Keep most answers under 200 words.
+- Never show code names or field names, not even in brackets: no ball_other, ball_radial, taper_radial, taper_other, spherical (as a code), needle, cyl_radial, cyl_other, other_roller. Say "angular-contact ball bearings", not ball_other; "today's plan" and "in the what-if", not live_action or whatif_action; "core cost", not core_cost_brl; "rehearsal value", not test_fx_rate. Never mention PLAN, WHATIF_PLAN, COMPUTED_ANSWERS, BIG_DATA_SUMMARY or JSON, and never write "action code".
+- Name sources in plain words: "your Sheet", "today's Central Bank rate (PTAX, date and time)", "ten years of import data (Comex Stat)".
+- Money as R$ 1,696 (whole reais; cents only below R$ 100), percentages as whole numbers, exchange rates with 4 decimals. Refer to rules as (Rule 5).
+- No greetings or filler. End with one line: "Recommendation only – AI can make mistakes; the Managing Director makes the final decision."`;
 
 function compactRows(rows) {
   const keep = ['line_id','product_line','example_part','action','refurb_units','new_units','hold_units','need_units','stock_units','avg_monthly_sales','expected_demand','cover_months','target_cover_months','next_month','season_index','high_season',
@@ -570,10 +575,10 @@ function compactRows(rows) {
 }
 function computedAnswers(L) {
   const S = SUMMARY, inSheet = new Set(L.plan.rows.map(r => r.line_id));
-  const lines = Object.entries(S.lines).map(([id, v]) => ({ line_id: id, name: v.name, in_sheet: inSheet.has(id),
+  const lines = Object.entries(S.lines).map(([id, v]) => ({ line_id: id, name: (L.plan.rows.find(r => r.line_id === id) || {}).product_line || v.name, in_sheet: inSheet.has(id),
     total_2016_to_nov2026: Object.values(v.high_demand_months_by_year).reduce((a, b) => a + b, 0),
     months_2016_18: v.high_demand_trend['2016-18'], months_2023_25: v.high_demand_trend['2023-25'], trend: v.high_demand_trend.label }));
-  const leaders = (arr, k) => { const m = Math.max(...arr.map(x => x[k])); return arr.filter(x => x[k] === m).map(x => `${x.line_id} (${m})`).join(' and '); };
+  const leaders = (arr, k) => { const m = Math.max(...arr.map(x => x[k])); return arr.filter(x => x[k] === m).map(x => `${x.name} (${m})`).join(' and '); };
   const rising = lines.filter(x => x.trend === 'rising').length;
   const out = {
     high_demand_months: {
@@ -588,9 +593,16 @@ function computedAnswers(L) {
     const live = Object.fromEntries(L.plan.rows.map(r => [r.line_id, r]));
     out.whatif_changes = L.whatIfPlan.rows.map(w => {
       const r = live[w.line_id] || {};
-      return { line_id: w.line_id, live_action: r.action, whatif_action: w.action, final_action_changes: r.action !== w.action,
-        preferred_option_live: r.choice, preferred_option_whatif: w.choice, new_margin_live: r.new_margin_brl, new_margin_whatif: w.new_margin_brl, whatif_reasons: w.reasons };
-    }).filter(x => x.final_action_changes || x.preferred_option_live !== x.preferred_option_whatif || x.new_margin_live !== x.new_margin_whatif);
+      return { line_id: w.line_id, product_line: w.product_line, todays_plan: r.action, whatif_plan: w.action, final_action_changes: r.action !== w.action,
+        preferred_option_today: r.choice, preferred_option_whatif: w.choice, new_margin_today: r.new_margin_brl, new_margin_whatif: w.new_margin_brl, whatif_reasons: w.reasons };
+    }).filter(x => x.final_action_changes || x.preferred_option_today !== x.preferred_option_whatif || x.new_margin_today !== x.new_margin_whatif);
+    // one-line headline computed in code, so the opening sentence cannot be wrong
+    const changed = out.whatif_changes.filter(x => x.final_action_changes);
+    const prefOnly = out.whatif_changes.filter(x => !x.final_action_changes && x.preferred_option_today !== x.preferred_option_whatif);
+    out.whatif_headline = (changed.length
+        ? 'In the what-if, the plan changes for ' + changed.map(x => `${x.product_line} (today ${x.todays_plan}, what-if ${x.whatif_plan})`).join('; ') + '.'
+        : 'In the what-if, no product line changes its final action.')
+      + (prefOnly.length ? ' ' + prefOnly.map(x => `${x.product_line} would prefer ${x.preferred_option_whatif === 'REFURB' ? 'refurbishing' : x.preferred_option_whatif === 'NEW' ? 'buying new' : 'holding'} instead of ${x.preferred_option_today === 'REFURB' ? 'refurbishing' : x.preferred_option_today === 'NEW' ? 'buying new' : 'holding'}, but its final action stays ${x.whatif_plan}`).join('; ') + '.' : '');
   }
   return out;
 }
@@ -605,7 +617,7 @@ function dataBlock(L) {
     asked_at: L.at, review_date_sao_paulo: L.today,
     LIVE_FX: { rates: L.fx, fetched_at_utc: L.fxr.fetched_at_utc, errors: L.fxr.errors },
     SHEET: { url: L.sheet.url, fetched_at: L.sheet.fetched_at, settings: L.sheet.settings },
-    PLAN: { next_month: L.plan.next_month, hours_total: L.plan.hours_total, hours_used: L.plan.hours_used, hours_left: L.plan.hours_left, allocation: L.plan.allocation, rows: compactRows(L.plan.rows), warnings: L.plan.warnings },
+    PLAN: { next_month: L.plan.next_month, hours_total: L.plan.hours_total, hours_used: L.plan.hours_used, hours_left: L.plan.hours_left, allocation: L.plan.allocation.map(a => ({ product_line: (L.plan.rows.find(r => r.line_id === a.line_id) || {}).product_line, ...a })), rows: compactRows(L.plan.rows), warnings: L.plan.warnings },
     WHATIF: L.whatIf, WHATIF_PLAN: L.whatIfPlan ? { allocation: L.whatIfPlan.allocation, rows: compactRows(L.whatIfPlan.rows), hours_left: L.whatIfPlan.hours_left } : null,
     COMPUTED_ANSWERS: computedAnswers(L),
     BIG_DATA_SUMMARY: big,
