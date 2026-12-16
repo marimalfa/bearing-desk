@@ -38,6 +38,9 @@
       min_margin_pct: num(settings.min_margin_pct),
       import_tax_pct: num(settings.import_tax_pct),
     };
+    // what-ifs on a setting (import tax %, workshop hours) replace that setting for the scenario only
+    if (whatIf && whatIf.kind === 'tax') S.import_tax_pct = whatIf.value;
+    if (whatIf && whatIf.kind === 'hours') S.workshop_hours_month = whatIf.value;
     const missing = Object.entries(S).filter(([, v]) => v === null).map(([k]) => k);
     if (missing.length) throw new Error('Settings tab is missing: ' + missing.join(', '));
     const nm = nextMonth(today);
@@ -56,7 +59,8 @@
       // Rule 3 - live value (or rehearsal / what-if override) for this row
       const testFx = v('test_fx_rate');
       let fxRate = fx[cur] && fx[cur].rate, fxSource = fx[cur] ? `${fx[cur].source} ${fx[cur].bulletin || ''} ${fx[cur].time || ''}`.trim() : 'missing';
-      if (whatIf && whatIf.currency === cur) { fxRate = whatIf.rate; fxSource = `WHAT-IF from the question (${cur} = ${whatIf.rate})`; out.flags.push('WHAT-IF'); }
+      if (whatIf && whatIf.kind === 'fx' && whatIf.currency === cur) { fxRate = whatIf.rate; fxSource = `WHAT-IF from the question (${cur} = ${whatIf.rate})`; out.flags.push('WHAT-IF'); }
+      if (whatIf && whatIf.kind === 'tax') out.flags.push(`WHAT-IF: import tax ${whatIf.value}%`);
       if (testFx !== null) { fxRate = testFx; fxSource = 'REHEARSAL test_fx_rate (Sheet)'; out.flags.push('REHEARSAL: test_fx_rate'); }
       if (!fxRate) { out.action = 'NO ADVICE'; out.reasons.push(`no ${cur} exchange rate available - live source down (Rule 3)`); return out; }
       const usdRate = (cur === 'USD') ? fxRate : (fx.USD && fx.USD.rate);
@@ -108,7 +112,7 @@
       // when the quote is above market P75, REFURB is preferred whatever the rate; the reversing condition is then the quote (max_quote_in_band_usd)
       out.fx_switch = (tags.includes('NO_REFURB') || band === 'above') ? null : r4((sellNew - refMargin) / (quote * k));
       out.fx_new_floor = r4(sellNew * (1 - S.min_margin_pct / 100) / (quote * k));
-      if (fx[cur] && fx[cur].rate && summary.fx[cur] && testFx === null && !(whatIf && whatIf.currency === cur) && fx[cur].rate >= summary.fx[cur].alert_rate)
+      if (fx[cur] && fx[cur].rate && summary.fx[cur] && testFx === null && !(whatIf && whatIf.kind === 'fx' && whatIf.currency === cur) && fx[cur].rate >= summary.fx[cur].alert_rate)
         out.flags.push(`FX ALERT: ${cur} ${fx[cur].rate} >= ${summary.fx[cur].alert_rate} (12-month avg x (1+P75))`);
 
       // Rules 4-5 - notes tags and option choice
@@ -164,15 +168,21 @@
              hours_left: r2(hoursLeft), allocation, rows, warnings };
   }
 
-  // "What if the euro is 6.45?" -> a scenario, clearly labelled, never the live answer
+  // What-ifs from the question, clearly labelled and never the live answer:
+  //   "what if the euro is 6.45?"  "what if import tax is 30%?"  "what if we had 120 workshop hours?"
   function parseWhatIf(q) {
     const s = String(q || '');
-    if (!/\b(what if|e se|if|suppose|scenario)\b/i.test(s)) return null;
-    const m = s.match(/\b(usd|dollar|d[oó]lar|eur|euro|jpy|yen|iene)s?\b[^0-9]{0,25}(\d+(?:[.,]\d+)?)/i);
+    if (!/\b(what if|e se|if|suppose|scenario|with)\b/i.test(s)) return null;
+    const n = x => Number(String(x).replace(',', '.'));
+    let m = s.match(/\b(import\s*tax(?:es)?|taxes|tax|imposto[s]?)\b[^0-9]{0,25}(\d+(?:[.,]\d+)?)\s*%?/i);
+    if (m) return { kind: 'tax', value: n(m[2]) };
+    m = s.match(/(\d+(?:[.,]\d+)?)\s*(?:workshop\s*)?(?:hours|hrs|h|horas)\b/i) || s.match(/\b(?:workshop|oficina)\b[^0-9]{0,25}(\d+(?:[.,]\d+)?)/i);
+    if (m && /hour|hrs|\bh\b|horas|workshop|oficina/i.test(s)) return { kind: 'hours', value: n(m[1]) };
+    m = s.match(/\b(usd|dollar|d[oó]lar|eur|euro|jpy|yen|iene)s?\b[^0-9]{0,25}(\d+(?:[.,]\d+)?)/i);
     if (!m) return null;
     const c = m[1].toLowerCase();
     const currency = /^(usd|dollar|d[oó]lar)$/.test(c) ? 'USD' : /^(eur|euro)$/.test(c) ? 'EUR' : 'JPY';
-    return { currency, rate: Number(m[2].replace(',', '.')) };
+    return { kind: 'fx', currency, rate: n(m[2]) };
   }
 
   const api = { computePlan, parseWhatIf, num, tagsIn, nextMonth };

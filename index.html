@@ -249,6 +249,8 @@ footer.site strong { color:var(--ink-2); font-weight:500; }
         <button type="button" data-q="Why is the spherical roller line at that level?">Why spherical?</button>
         <button type="button" data-q="Which rows use rehearsal values, and how does the plan differ from the live plan?">Rehearsal check</button>
         <button type="button" data-q="What if the euro goes to 6.45?">Euro at R$ 6.45</button>
+        <button type="button" data-q="What if import tax is 30%?">Import tax at 30%</button>
+        <button type="button" data-q="What if we had 120 workshop hours?">120 workshop hours</button>
         <button type="button" data-q="Which product line has had the most high-demand months, and is that rising?">High-demand history</button>
         <button type="button" data-q="How much more do premium-origin bearings cost than Chinese ones, and what does that mean for refurbishing?">Premium vs Chinese prices</button>
         <button type="button" data-q="Is the used SKF bearing my customer brought in genuine or counterfeit?">Is this bearing genuine?</button>
@@ -308,7 +310,8 @@ footer.site strong { color:var(--ink-2); font-weight:500; }
   <div class="wrap cols">
     <div>
       <p><strong>Sources.</strong> Import history: Comex Stat, SECEX/MDIC, Government of Brazil (heading 8482, monthly, Jan 2016 – Nov 2026), summarised once in <a href="summary.json">summary.json</a>. Exchange rates: Banco Central do Brasil, PTAX bulletins, read by your browser at every question (about 10:00–13:10 Brasília on business days); backup via AwesomeAPI, then European Central Bank reference rates. Product lines, stock, prices and workshop hours: Roltec’s Google Sheet, read live.</p>
-      <p><strong>Not covered.</strong> Taxes, customs and ICMS (accountant or customs broker); whether a bearing is genuine (the brand’s authorised distributor); technical fitness of a refurbished bearing (workshop lead or manufacturer); customer credit and prices; exchange-rate forecasts.</p>
+      <p><strong>What it answers.</strong> This month’s plan and why; what-ifs on the exchange rate, import tax or workshop hours; our selling prices, costs and margins per line; exchange-rate history and each line’s switch rate; ten years of import history.</p>
+      <p><strong>Ask elsewhere.</strong> Detailed tax and customs rules such as ICMS (accountant or customs broker); whether a bearing is genuine (the brand’s authorised distributor); whether a refurbished bearing suits an application (workshop lead or manufacturer); credit or prices for a specific customer (Managing Director); forecasts of the exchange rate (no one can give these reliably).</p>
     </div>
     <div>
       <p>Sheet values are illustrative for an MSc case study, not Roltec’s real figures.</p>
@@ -568,7 +571,8 @@ How to answer:
 - For "what should we do this month": list every line with its action and a one-line reason, then the workshop-hours queue (Rule 6), then flags (FX alert, renegotiate, escalate) and any notes the Managing Director should read.
 - For "why is X at that level": walk through Rules 2-6 for that row with its numbers, and give its reversing condition (switch rate, or the quote that would bring it back within market).
 - History questions (high-demand months, seasonality, premium vs Chinese prices, exchange-rate history) are answered ONLY from COMPUTED_ANSWERS and BIG_DATA_SUMMARY. Rankings and totals are already computed in COMPUTED_ANSWERS – quote them, never re-rank or re-add yourself; say which years the figures cover and that 2026 is January-November only. Note limits (origin country is a proxy for brand tier; a fixed threshold partly reflects market growth).
-- Out of scope (Policy Rule 7): taxes/customs/ICMS, whether a bearing is genuine or counterfeit, technical fitness of a refurbished bearing, customer credit or individual prices, exchange-rate forecasts, product lines not in the summary. Say plainly that Bearing Desk cannot answer and name where the question goes. Never guess.
+- Covered with the data you have (Policy Rule 7): (a) import-tax what-ifs – "what if import tax is 30%?" – use WHATIF_PLAN and COMPUTED_ANSWERS.whatif_changes, and say the tool models one simplified, illustrative tax rate from the Sheet, not the actual tax rules; (b) our selling prices, costs and margins per line, from the row data; (c) exchange-rate questions, answered with COMPUTED_ANSWERS.fx_today (today's rate vs its 12-month average, already computed – quote pct_vs_12m_avg, never recompute it), COMPUTED_ANSWERS.fx_spike_history (Central Bank history: how often past spikes reversed within 3 months) and each line's switch rate – never a forecast of where the rate will go; (d) workshop-hours what-ifs ("what if we had 120 hours?").
+- Out of scope (Policy Rule 7): detailed tax and customs rules (ICMS rates, classification, recoverable credits), whether a bearing is genuine or counterfeit, technical fitness of a refurbished bearing for an application, customer credit or a price for a specific customer, exchange-rate forecasts, product lines not in the summary. Say plainly that Bearing Desk cannot answer, give the related figure it does have if one exists (e.g. the simplified tax rate, our list selling price, the FX history), and name where the question goes. Never guess.
 - If a source is down or a value is missing, say so instead of inventing.
 How to write (the reader is a busy business owner, not a programmer):
 - Start with the answer in one plain sentence, then the working in short bullets (or a small table). Keep most answers under 200 words.
@@ -598,6 +602,10 @@ function computedAnswers(L) {
       rising_lines: `${rising} of ${lines.length}`, caveat: 'total market kg grew about 76% from 2016 to 2025, so part of the rise is market growth',
       ranking_total: lines.slice().sort((a, b) => b.total_2016_to_nov2026 - a.total_2016_to_nov2026),
       ranking_2023_25: lines.slice().sort((a, b) => b.months_2023_25 - a.months_2023_25) },
+    fx_today: Object.fromEntries(Object.entries(L.fx).map(([c, v]) => { const h = S.fx[c] || {}; return [c, {
+      rate_now: v.rate, source: `${v.source} ${v.bulletin || ''} ${v.time || ''}`.trim(), avg_12m: h.avg_12m, avg_12m_period: h.avg_12m_period,
+      pct_vs_12m_avg: h.avg_12m ? Math.round((v.rate / h.avg_12m - 1) * 1000) / 10 : null, fx_alert_level: h.alert_rate, above_alert_level: h.alert_rate ? v.rate >= h.alert_rate : null }]; })),
+    fx_spike_history: { source: 'Banco Central do Brasil exchange-rate history (PTAX), 2016-2026', ...(S.market.fx_spike_test || {}) },
     premium_vs_china_per_kg: Object.entries(S.lines).map(([id, v]) => ({ line_id: id, premium_to_china_ratio: v.premium_to_china_ratio })).sort((a, b) => b.premium_to_china_ratio - a.premium_to_china_ratio),
   };
   if (L.whatIfPlan) {
