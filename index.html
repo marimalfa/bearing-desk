@@ -104,10 +104,20 @@ h2 { font-size:20px; }
 .status.err { color:var(--red-ink); }
 .status .dots::after { content:""; animation:dots 1.2s steps(4) infinite; }
 @keyframes dots { 0% { content:""; } 25% { content:"."; } 50% { content:".."; } 75% { content:"..."; } }
-.thread { margin-top:8px; display:grid; gap:12px; }
-.turn { border-top:1px solid var(--line); padding-top:16px; animation:fade .3s ease both; }
-.turn .q { font-weight:600; font-size:14px; display:flex; justify-content:space-between; gap:12px; }
-.turn .q time { font:400 12px var(--mono); color:var(--muted); white-space:nowrap; }
+.thread { margin-top:8px; display:grid; gap:0; }
+.thread-tools { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 4px; }
+.turn { border-top:1px solid var(--line); animation:fade .3s ease both; }
+.turn > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:16px 1fr auto; gap:8px; align-items:start; padding:12px 4px; border-radius:var(--r-s); transition:background .15s; }
+.turn > summary::-webkit-details-marker { display:none; }
+.turn > summary:hover { background:var(--paper); }
+.turn > summary .chev { width:16px; height:16px; margin-top:2px; color:var(--muted); transition:transform .2s; }
+.turn[open] > summary .chev { transform:rotate(90deg); color:var(--ink); }
+.turn .q { font-weight:600; font-size:14px; }
+.turn .preview { display:block; font-weight:400; font-size:12.5px; color:var(--muted); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+.turn[open] .preview { display:none; }
+.turn time { font:400 12px var(--mono); color:var(--muted); white-space:nowrap; margin-top:2px; }
+.turn .body { padding:0 4px 16px 28px; }
+.turn .latest { font:500 10.5px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--red); margin-left:8px; }
 .turn .a { font-size:14.5px; line-height:1.6; color:var(--ink); }
 .turn .a p { margin:8px 0; }
 .turn .a ul { margin:8px 0; padding-left:20px; }
@@ -117,7 +127,8 @@ h2 { font-size:20px; }
 .turn .a th { font-weight:500; color:var(--muted); font-size:12px; }
 .turn .a code { font-family:var(--mono); font-size:12.5px; background:var(--paper); padding:1px 4px; border-radius:3px; }
 .turn .meta { font:400 11.5px var(--mono); color:var(--muted); margin-top:8px; }
-.turn.loading .a { height:56px; border-radius:var(--r-s); background:linear-gradient(90deg, #f0efeb 0%, #f8f7f4 50%, #f0efeb 100%); background-size:200% 100%; animation:shimmer 1.4s linear infinite; }
+.turn.loading { padding:12px 4px 16px; }
+.turn.loading .a { margin:8px 0 0 28px; height:56px; border-radius:var(--r-s); background:linear-gradient(90deg, #f0efeb 0%, #f8f7f4 50%, #f0efeb 100%); background-size:200% 100%; animation:shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position:-200% 0; } }
 @keyframes fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
 
@@ -642,11 +653,27 @@ function md(s) {
   flushTable(); if (inList) html += '</ul>';
   return html;
 }
+const CHEV = '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+function preview(text) {   // first sentence of the answer, shown while a turn is minimised
+  const plain = String(text || '').replace(/[*`|#>_]/g, ' ').replace(/\s+/g, ' ').trim();
+  const first = (plain.match(/^.*?[.!?](\s|$)/) || [plain])[0];
+  return first.length > 140 ? first.slice(0, 137) + '…' : first;
+}
 function renderChat(pendingQ) {
-  const turns = CHAT.slice().reverse().map(m => `<article class="turn"><div class="q"><span>${esc(m.q)}</span><time>${esc(m.time)}</time></div><div class="a">${md(m.a)}</div><div class="meta">${esc(m.meta)}</div></article>`);
-  if (pendingQ) turns.unshift(`<article class="turn loading"><div class="q"><span>${esc(pendingQ)}</span></div><div class="a" aria-hidden="true"></div></article>`);
-  $('answer').innerHTML = turns.join('') + (CHAT.length ? `<button class="btn btn-quiet" id="clearChat" type="button">Clear conversation</button>` : '');
-  const c = $('clearChat'); if (c) c.onclick = () => { CHAT = []; renderChat(); };
+  const n = CHAT.length;
+  const turns = CHAT.map((m, i) => ({ m, i })).reverse().map(({ m, i }) => `
+    <details class="turn" data-i="${i}"${m.open ? ' open' : ''}>
+      <summary>${CHEV}<span class="q">${esc(m.q)}${i === n - 1 ? '<span class="latest">latest</span>' : ''}<span class="preview">${esc(preview(m.a))}</span></span><time>${esc(m.time)}</time></summary>
+      <div class="body"><div class="a">${md(m.a)}</div><div class="meta">${esc(m.meta)}</div></div>
+    </details>`);
+  if (pendingQ) turns.unshift(`<article class="turn loading"><div class="q">${esc(pendingQ)}</div><div class="a" aria-hidden="true"></div></article>`);
+  const tools = n ? `<div class="thread-tools">${n > 1 ? '<button class="btn btn-quiet" id="expandAll" type="button">Expand all</button><button class="btn btn-quiet" id="collapseAll" type="button">Minimise all</button>' : ''}<button class="btn btn-quiet" id="clearChat" type="button">Clear conversation</button></div>` : '';
+  $('answer').innerHTML = turns.join('') + tools;
+  document.querySelectorAll('#answer details.turn').forEach(d => d.addEventListener('toggle', () => { const m = CHAT[+d.dataset.i]; if (m) m.open = d.open; }));
+  const setAll = open => { CHAT.forEach(m => (m.open = open)); renderChat(); };
+  if ($('expandAll')) $('expandAll').onclick = () => setAll(true);
+  if ($('collapseAll')) $('collapseAll').onclick = () => setAll(false);
+  if ($('clearChat')) $('clearChat').onclick = () => { CHAT = []; renderChat(); };
 }
 async function ask(q) {
   q = (q || '').trim(); if (!q) return;
@@ -660,7 +687,8 @@ async function ask(q) {
     const messages = [...history, { role: 'user', content: `QUESTION: ${q}\n\nDECISION POLICY:\n${POLICY_TEXT}\n\nDATA (fetched live now; plan computed by code):\n${JSON.stringify(dataBlock(live))}` }];
     const j = await fetchJSONTimeout(CONFIG.WORKER_URL + '/ask', 110000, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ system: SYSTEM_PROMPT, messages }) });
     const u = j.usage || {};
-    CHAT.push({ q, a: j.text || '(empty answer)', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), meta: `${j.model} · ${u.input_tokens ?? '?'} in / ${u.output_tokens ?? '?'} out tokens · data read ${new Date(live.at).toLocaleTimeString()}` });
+    CHAT.forEach(m => (m.open = false));
+    CHAT.push({ open: true, q, a: j.text || '(empty answer)', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), meta: `${j.model} · ${u.input_tokens ?? '?'} in / ${u.output_tokens ?? '?'} out tokens · data read ${new Date(live.at).toLocaleTimeString()}` });
     st.textContent = '';
   } catch (e) {
     st.className = 'status err';
