@@ -130,6 +130,8 @@ h2 { font-size:20px; }
 .turn .a > .h:first-child { margin-top:0; }
 .turn .a li { margin:0; padding:8px 0; border-bottom:1px solid var(--line); }
 .turn .a li:last-child { border-bottom:0; }
+.turn .a li.sub { margin-left:16px; padding:2px 0; border-bottom:0; font-size:14px; list-style-type:circle; }
+.turn .a li:has(+ li.sub) { border-bottom:0; padding-bottom:2px; }
 .turn .a li::marker { color:var(--muted); }
 .turn .a .callout { background:var(--paper); border-left:3px solid var(--red); border-radius:0 var(--r-s) var(--r-s) 0; padding:10px 12px; color:var(--ink); }
 .turn .a .disclaimer { font-size:12.5px; color:var(--muted); margin-top:14px; }
@@ -137,7 +139,8 @@ h2 { font-size:20px; }
 .turn .a th, .turn .a td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
 .turn .a th { font-weight:500; color:var(--muted); font-size:12px; }
 .turn .a code { font-family:var(--mono); font-size:12.5px; background:var(--paper); padding:1px 4px; border-radius:3px; }
-.turn .meta { font:400 11.5px var(--mono); color:var(--muted); margin-top:8px; }
+.turn .src { font-size:12.5px; line-height:1.5; color:var(--ink-2); margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+.turn .meta { font:400 11.5px var(--mono); color:var(--muted); margin-top:6px; }
 .turn.loading { padding:12px 4px 16px; }
 .turn.failed { padding:14px 4px 16px 4px; }
 .turn.failed .fail-box { margin-top:8px; background:var(--red-bg); border-radius:var(--r-m); padding:12px 14px; font-size:14px; color:var(--ink); }
@@ -581,12 +584,12 @@ const SYSTEM_PROMPT = `You are Bearing Desk, a decision-support assistant for th
 How to answer:
 - The DATA block was fetched live at the moment of the question (Sheet + Banco Central do Brasil PTAX rates) and the PLAN in it was computed by code from the Decision Policy (included). Use the computed actions and numbers. Never recompute thresholds or invent a number that is not in DATA. If you think the computed plan breaks a rule, say so rather than changing it.
 - Every Sheet input (weight, prices, core and refurbishment costs, yield, cores) is in the row data – quote it, never derive or estimate it.
-- When a line refurbishes fewer units than it needs, its refurb_capped_by says why – usable cores or workshop hours. Give exactly that reason; never say hours ran out when the cap was cores, or the other way round.
-- Show your working: for every line you discuss give the recommendation, the key numbers (stock cover vs target, season index, quote US$/kg vs market P25–P75, landed NEW cost and margin, REFURB cost and margin) and where each came from (Sheet, live PTAX bulletin with its date/time, or the import-data summary).
+- When a line refurbishes fewer units than it needs, its refurb_capped_by says why – usable cores or workshop hours. Give exactly that reason everywhere, including the opening sentence; never say hours or "workshop capacity" when the cap was cores, or the other way round.
+- Show your working (in a plan covering every line, one key number per line is enough): for every line you discuss give the recommendation, the key numbers (stock cover vs target, season index, quote US$/kg vs market P25–P75, landed NEW cost and margin, REFURB cost and margin).
 - If any row uses a rehearsal value from the Sheet's test columns, or the question asks a what-if, say so plainly at the top. For a what-if, open with COMPUTED_ANSWERS.whatif_headline (you may reword it, never contradict it), then use COMPUTED_ANSWERS.whatif_changes: for each affected product, say what today's plan does and what the what-if plan would do (the FINAL action, after workshop hours and cores), then explain why in one or two sentences. If the preferred option changes but the final action does not, say so simply. Make clear it is hypothetical.
 - Totals (how many lines or units are NEW, REFURB or HOLD, hours used) are already counted in COMPUTED_ANSWERS.plan_totals – quote them, never count yourself.
-- For "what should we do this month": list every line with its action and a one-line reason, then the workshop-hours queue (Rule 6), then flags (FX alert, renegotiate, escalate) and any notes the Managing Director should read.
-- For "why is X at that level": open with the action and the main reason in one sentence. Then five short bullets, each starting with a bold plain label and ending with the rule in brackets: **Stock and demand** (Rule 2), **Price check** (Rule 2), **Costs at today's rate** (Rule 3), **New or refurbish** (Rule 5), **Workshop hours** (Rule 6); mention notes or rehearsal values (Rule 4) only if the row has them. Then a separate final paragraph starting "**What would change this:**" with its reversing condition (switch rate, or the quote that would bring it back within market). Do not invent other rule names.
+- For "what should we do this month": list every line as ONE bullet – bold product name and action, then the reason from its summary_sentence (reword lightly, never change its facts). No sub-bullets and no five-step breakdown here; the full numbers are in the plan table on the page. Then the workshop-hours queue as a short numbered list (Rule 6), then flags and notes exactly as listed in COMPUTED_ANSWERS.plan_totals.flags (a currency marked "no alert" is not on alert; leave out empty lists). Aim for under 350 words.
+- For "why is X at that level": open with the row's summary_sentence (you may reword it lightly; never change or add facts). Then five short bullets, each starting with a bold plain label and ending with the rule in brackets: **Stock and demand** (Rule 2), **Price check** (Rule 2), **Costs at today's rate** (Rule 3), **New or refurbish** (Rule 5), **Workshop hours** (Rule 6); mention notes or rehearsal values (Rule 4) only if the row has them. Then a separate final paragraph starting "**What would change this:**" that restates the row's what_would_change_this in plain words – never invent a different condition. Do not invent other rule names.
 - History questions (high-demand months, seasonality, premium vs Chinese prices, exchange-rate history) are answered ONLY from COMPUTED_ANSWERS and BIG_DATA_SUMMARY. Rankings and totals are already computed in COMPUTED_ANSWERS – quote them, never re-rank or re-add yourself; say which years the figures cover and that 2026 is January-November only. Note limits (origin country is a proxy for brand tier; a fixed threshold partly reflects market growth).
 - Covered with the data you have (Policy Rule 7): (a) import-tax what-ifs – "what if import tax is 30%?" – use WHATIF_PLAN and COMPUTED_ANSWERS.whatif_changes, and say the tool models one simplified, illustrative tax rate from the Sheet, not the actual tax rules; (b) our selling prices, costs and margins per line, from the row data; (c) exchange-rate questions, answered with COMPUTED_ANSWERS.fx_today (today's rate vs its 12-month average, already computed – quote pct_vs_12m_avg, never recompute it), COMPUTED_ANSWERS.fx_spike_history (Central Bank history: how often past spikes reversed within 3 months) and each line's switch rate – never a forecast of where the rate will go; (d) workshop-hours what-ifs ("what if we had 120 hours?").
 - Out of scope (Policy Rule 7): detailed tax and customs rules (ICMS rates, classification, recoverable credits), whether a bearing is genuine or counterfeit, technical fitness of a refurbished bearing for an application, customer credit or a price for a specific customer, exchange-rate forecasts, product lines not in the summary. Say plainly that Bearing Desk cannot answer, give the related figure it does have if one exists (e.g. the simplified tax rate, our list selling price, the FX history), and name where the question goes. Never guess.
@@ -594,11 +597,12 @@ How to answer:
 How to write (the reader is a busy business owner, not a programmer):
 - Start with the answer in one plain sentence, then the working in short bullets (or a small table). Keep most answers under 200 words.
 - Keep each bullet to one or two short sentences: the bold label, then the key numbers. Leave out numbers the owner does not need for that question.
-- Give sources briefly in brackets at the end of a bullet, e.g. (your Sheet), (Central Bank rate, 16 Dec 12:11), (import data). Write dates as "16 Dec", never as 2026-12-16.
+- Do not tag bullets with sources such as [your Sheet] or (import data): the page prints the sources and their times under every answer. Name a source in words only where it matters to the point, e.g. "at today's Central Bank rate" or "in ten years of import data". Write dates as "16 Dec", never as 2026-12-16.
 - Never show code names or field names, not even in brackets: no ball_other, ball_radial, taper_radial, taper_other, spherical (as a code), needle, cyl_radial, cyl_other, other_roller. Say "angular-contact ball bearings", not ball_other; "today's plan" and "in the what-if", not live_action or whatif_action; "core cost", not core_cost_brl; "rehearsal value", not test_fx_rate. Never mention PLAN, WHATIF_PLAN, COMPUTED_ANSWERS, BIG_DATA_SUMMARY or JSON, and never write "action code".
-- Name sources in plain words: "your Sheet", "today's Central Bank rate (PTAX, date and time)", "ten years of import data (Comex Stat)".
-- Money as R$ 1,696 (whole reais; cents only below R$ 100), percentages as whole numbers, exchange rates with 4 decimals. Refer to rules as (Rule 5).
-- Quote demand, stock cover and US$/kg exactly as given (e.g. 8.56 units, 0.70 months, US$ 14.03/kg); never round them to whole numbers. The highest quote still inside the market band (max_quote_in_band_usd) is a price per bearing, not per kg; say "per bearing" if you mention it.
+- Always use the full product names from the data (e.g. "Tapered roller bearings (cone + cup set)"); never shorten them to "tapered radial", "large tapered" or similar.
+- When you do name a source, use plain words: "your Sheet", "today's Central Bank rate", "ten years of import data".
+- Money as "R$" then whole reais with a thousands comma (cents only below R$ 100), percentages as whole numbers, exchange rates with 4 decimals. Refer to rules as (Rule 5).
+- Quote demand, stock cover and US$/kg exactly as given in the data, keeping their decimals; never round them to whole numbers. The highest quote still inside the market band (max_quote_in_band_usd) is a price per bearing, not per kg; say "per bearing" if you mention it.
 - Use plain characters such as ≥, ≤, × and →. Never write LaTeX or $…$ maths notation.
 - The statistic on whether past exchange-rate spikes reversed comes from the Central Bank's rate history, not from the Sheet; say so.
 - No greetings or filler. End with one line: "Recommendation only – AI can make mistakes; the Managing Director makes the final decision."`;
@@ -611,10 +615,38 @@ function compactRows(rows) {
   const cap = r => {   // what limited refurbishing on this line (Rule 6), stated so the AI never has to infer it
     const why = (r.reasons || []).join(' ');
     if (/workshop hours ran out/.test(why)) return `workshop hours: only ${r.refurb_units} unit(s) fitted in the hours left when this line's turn came in the queue (position ${r.queue_position})`;
-    if (/not enough usable cores/.test(why)) return `usable cores, not hours: ${r.cores_available_used} cores × ${r.refurb_yield_pct}% yield = ${r.max_refurb_units} refurbishable units`;
+    if (/not enough usable cores/.test(why)) return `usable cores, not hours: only ${r.max_refurb_units} of the ${r.cores_available_used} cores in stock are usable (${r.refurb_yield_pct}% yield)`;
     return undefined;
   };
-  return rows.map(r => Object.fromEntries([...keep.filter(k => r[k] !== undefined).map(k => [k, r[k]]), ...(cap(r) ? [['refurb_capped_by', cap(r)]] : [])]));
+  const rev = r => {   // reversing condition (Rule 3), computed here so the AI quotes it instead of inventing one
+    const cur = r.quote_currency, why = (r.reasons || []).join(' ');
+    const now = ((r.flags || []).some(f => /REHEARSAL: test_fx_rate/.test(f)) ? 'rehearsal rate ' : 'today ') + r.fx_rate;
+    if (/no usable cores available/.test(why)) return `refurbishing comes back when usable cores are in stock (now ${r.cores_available_used} cores)`;
+    if (r.choice === 'HOLD' && !(r.need_units > 0)) return `buying or refurbishing starts again when stock cover falls below the ${r.target_cover_months}-month target (now ${r.cover_months} months)`;
+    if ((r.tags || []).includes('NO_REFURB')) return r.fx_new_floor ? `NEW stops reaching the minimum margin if the ${cur} rate rises above ${r.fx_new_floor} (${now})` : undefined;
+    if (r.market_band === 'above') return `the quote is above the market range, so refurbishing is preferred at any exchange rate; if the supplier quote drops to about US$ ${r.max_quote_in_band_usd} per bearing or less (top of the market range), the normal NEW-versus-refurbish margin comparison applies again`;
+    if (r.fx_switch == null) return r.fx_new_floor ? `NEW stops reaching the minimum margin if the ${cur} rate rises above ${r.fx_new_floor} (${now})` : undefined;
+    return r.choice === 'REFURB' ? `NEW would become the better option if the ${cur} rate fell below ${r.fx_switch} (${now})`
+      : `refurbishing would become the better option if the ${cur} rate rose above ${r.fx_switch} (${now})`;
+  };
+  const brl = v => 'R$ ' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sentence = r => {   // the opening sentence for this line, written by code so its facts cannot drift
+    const why = (r.reasons || []).join(' ');
+    let main;
+    if (r.choice === 'HOLD' && !(r.need_units > 0)) main = `stock cover of ${r.cover_months} months already meets the ${r.target_cover_months}-month target`;
+    else if (r.choice === 'HOLD') main = 'neither option reaches the minimum margin, so it goes to the Managing Director';
+    else if (r.choice === 'REFURB' && r.market_band === 'above') main = `the supplier quote (US$ ${r.quote_usd_per_kg}/kg) is above the market range, so refurbishing comes first`;
+    else if (r.choice === 'REFURB') main = `refurbishing earns more per unit (${brl(r.refurb_margin_brl)} against ${brl(r.new_margin_brl)} new)`;
+    else if (/no usable cores available/.test(why)) main = 'there are no usable cores to refurbish, so all are bought new';
+    else if ((r.tags || []).includes('NO_REFURB')) main = 'the Sheet notes say not to refurbish this line (NO_REFURB), so it is bought new';
+    else if (r.refurb_ok === false) main = 'the refurbished margin is below the minimum, so it is bought new';
+    else main = `buying new earns more per unit (${brl(r.new_margin_brl)} against ${brl(r.refurb_margin_brl)} refurbished)`;
+    let tail = '';
+    if (/not enough usable cores/.test(why)) tail = `; only ${r.max_refurb_units} of the ${r.cores_available_used} cores are usable, so ${r.new_units || r.hold_units} ${r.new_units ? 'are bought new' : 'are back-ordered'}`;
+    else if (/workshop hours ran out/.test(why)) tail = `; ${r.refurb_units ? `workshop hours ran out after ${r.refurb_units} refurbished` : 'no workshop hours were left when its turn came in the queue'}, so ${r.new_units || r.hold_units} ${r.new_units ? 'are bought new' : 'are back-ordered'}`;
+    return `${r.product_line}: ${r.action} because ${main}${tail}.`;
+  };
+  return rows.map(r => Object.fromEntries([...keep.filter(k => r[k] !== undefined).map(k => [k, r[k]]), ['summary_sentence', sentence(r)], ...(cap(r) ? [['refurb_capped_by', cap(r)]] : []), ...(rev(r) ? [['what_would_change_this', rev(r)]] : [])]));
 }
 function computedAnswers(L) {
   const S = SUMMARY, inSheet = new Set(L.plan.rows.map(r => r.line_id));
@@ -640,6 +672,11 @@ function computedAnswers(L) {
       return { product_lines: R.length, lines_buying_new: newL.length, new_units: R.reduce((a, r) => a + (r.new_units || 0), 0), new_lines: newL,
         lines_refurbishing: refL.length, refurb_units: R.reduce((a, r) => a + (r.refurb_units || 0), 0), refurb_lines: refL,
         lines_on_hold_or_back_order: holdL, workshop_hours_used: L.plan.hours_used, workshop_hours_total: L.plan.hours_total,
+        flags: {   // listed by code: the flags section of a plan answer quotes these
+          fx_alerts: Object.entries(L.fx).map(([c, v]) => { const a = (S.fx[c] || {}).alert_rate; return a ? `${c} ${v.rate} ${v.rate >= a ? '≥' : '<'} alert level ${a}: ${v.rate >= a ? 'FX ALERT' : 'no alert'}` : null; }).filter(Boolean),
+          renegotiate: R.filter(r => (r.flags || []).some(f => /^RENEGOTIATE/.test(f))).map(r => `${r.product_line} (quote US$ ${r.quote_usd_per_kg}/kg, top of market range US$ ${r.bench_p75}/kg)`),
+          escalate: names(r => (r.flags || []).includes('ESCALATE')),
+          notes_for_director: R.filter(r => r.notes).map(r => `${r.product_line}: ${r.notes}`) },
         note: 'a line can both refurbish and buy new, so the line counts overlap' };
     })(),
     premium_vs_china_per_kg: Object.entries(S.lines).map(([id, v]) => ({ line_id: id, premium_to_china_ratio: v.premium_to_china_ratio })).sort((a, b) => b.premium_to_china_ratio - a.premium_to_china_ratio),
@@ -698,7 +735,7 @@ function md(s) {
     const kind = /^\s*[-*•] /.test(l) ? 'ul' : /^\s*\d{1,2}[.)] /.test(l) ? 'ol' : '';
     if (kind) {
       if (inList !== kind) { if (inList) html += `</${inList}>`; html += `<${kind}>`; inList = kind; }
-      html += `<li>${inline(l.replace(/^\s*([-*•]|\d{1,2}[.)]) /, ''))}</li>`; continue;
+      html += `<li${/^\s{2,}/.test(l) ? ' class="sub"' : ''}>${inline(l.replace(/^\s*([-*•]|\d{1,2}[.)]) /, ''))}</li>`; continue;
     }
     if (!l.trim() && inList) continue;   // a blank line inside a list does not end it
     if (inList) { html += `</${inList}>`; inList = ''; }
@@ -719,12 +756,25 @@ function preview(text) {   // first sentence of the answer, shown while a turn i
   const first = (plain.match(/^.*?[.!?](\s|$)/) || [plain])[0];
   return first.length > 140 ? first.slice(0, 137) + '…' : first;
 }
+function sourcesLine(L) {   // printed under every answer, built from the data actually read (not written by the AI)
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const when = t => { const m = String(t || '').match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/); return m ? `${+m[3]} ${MON[+m[2] - 1]} ${m[4]}` : String(t || ''); };
+  const kind = { Fechamento: 'closing', 'Intermediário': 'intermediate', Abertura: 'opening' };
+  const fx = Object.entries(L.fx || {});
+  const groups = {};
+  fx.forEach(([c, v]) => { const k = `${v.source === 'BCB PTAX' ? 'Central Bank PTAX' : v.source}${v.bulletin ? ' ' + (kind[v.bulletin] || v.bulletin) : ''}${v.time ? ', ' + when(v.time) : ''}`; (groups[k] = groups[k] || []).push(`${c} ${v.rate}`); });
+  const fxText = Object.entries(groups).map(([k, v]) => `${k} (${v.join(', ')})`).join('; ') || 'exchange rate unavailable';
+  const sheetAt = L.sheet && L.sheet.fetched_at ? new Date(L.sheet.fetched_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '?';
+  const rehearsal = (L.plan.rows || []).some(r => (r.flags || []).some(f => /^REHEARSAL/.test(f)));
+  const p = (SUMMARY.source.trade_period || '').split(' to ').map(x => { const [y, m] = x.split('-'); return m ? `${MON[+m - 1]} ${y}` : x; }).join(' – ');
+  return `Sources: Roltec Sheet, read ${sheetAt}${rehearsal ? ' (with rehearsal values)' : ''} · ${fxText} · Comex Stat import data, ${p}`;
+}
 function renderChat(pendingQ) {
   const n = CHAT.length;
   const turns = CHAT.map((m, i) => ({ m, i })).reverse().map(({ m, i }) => `
     <details class="turn" data-i="${i}"${m.open ? ' open' : ''}>
       <summary>${CHEV}<span class="q">${esc(m.q)}${i === n - 1 ? '<span class="latest">latest</span>' : ''}<span class="preview">${esc(preview(m.a))}</span></span><time>${esc(m.time)}</time></summary>
-      <div class="body"><div class="a">${md(m.a)}</div><div class="meta">${esc(m.meta)}</div></div>
+      <div class="body"><div class="a">${md(m.a)}</div>${m.src ? `<div class="src">${esc(m.src)}</div>` : ''}<div class="meta">${esc(m.meta)}</div></div>
     </details>`);
   if (pendingQ) turns.unshift(`<article class="turn loading"><div class="q">${esc(pendingQ)}</div><div class="a" aria-hidden="true"></div></article>`);
   else if (FAILED) turns.unshift(`<article class="turn failed"><div class="q">${esc(FAILED.q)}</div><div class="fail-box"><p>${esc(FAILED.msg)} The plan and numbers on this page are still valid.</p><p class="tech">${esc(FAILED.tech)}</p><button class="btn btn-quiet" id="retryAsk" type="button">Try again</button></div></article>`);
@@ -772,7 +822,7 @@ async function ask(q) {
     }
     const u = j.usage || {};
     CHAT.forEach(m => (m.open = false));
-    CHAT.push({ open: true, q, a: j.text || '(empty answer)', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), meta: `${j.model} · ${u.input_tokens ?? '?'} in / ${u.output_tokens ?? '?'} out tokens · data read ${new Date(live.at).toLocaleTimeString()}` });
+    CHAT.push({ open: true, q, src: sourcesLine(live), a: j.text || '(empty answer)', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), meta: `${j.model} · ${u.input_tokens ?? '?'} in / ${u.output_tokens ?? '?'} out tokens · data read ${new Date(live.at).toLocaleTimeString()}` });
   } catch (e) {
     FAILED = { q, msg: friendly(e), tech: 'Details: ' + String(e.message || e) };
   } finally { st.className = 'status'; st.textContent = ''; renderChat(); $('ask').disabled = false; }
