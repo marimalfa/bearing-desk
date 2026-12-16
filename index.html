@@ -139,6 +139,7 @@ h2 { font-size:20px; }
 .turn .a th, .turn .a td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
 .turn .a th { font-weight:500; color:var(--muted); font-size:12px; }
 .turn .a code { font-family:var(--mono); font-size:12.5px; background:var(--paper); padding:1px 4px; border-radius:3px; }
+.turn .reh { margin:0 0 12px; padding:10px 12px; border-left:3px solid var(--pink); background:var(--pink-bg); border-radius:0 var(--r-s) var(--r-s) 0; font-size:13.5px; line-height:1.5; color:var(--ink); }
 .turn .src { font-size:12.5px; line-height:1.5; color:var(--ink-2); margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
 .turn .meta { font:400 11.5px var(--mono); color:var(--muted); margin-top:6px; }
 .turn.loading { padding:12px 4px 16px; }
@@ -769,12 +770,21 @@ function sourcesLine(L) {   // printed under every answer, built from the data a
   const p = (SUMMARY.source.trade_period || '').split(' to ').map(x => { const [y, m] = x.split('-'); return m ? `${MON[+m - 1]} ${y}` : x; }).join(' – ');
   return `Sources: Roltec Sheet, read ${sheetAt}${rehearsal ? ' (with rehearsal values)' : ''} · ${fxText} · Comex Stat import data, ${p}`;
 }
+function rehearsalNote(L) {   // written by code: which rows use the Sheet's rehearsal columns, shown at the top of the answer
+  const items = (L.plan.rows || []).flatMap(r => {
+    const f = r.flags || [], out = [];
+    if (f.some(x => /REHEARSAL: test_fx_rate/.test(x))) out.push(`${r.product_line}: exchange rate ${r.fx_rate} instead of today's ${(L.fx[r.quote_currency] || {}).rate ?? '?'} (${r.quote_currency})`);
+    if (f.some(x => /REHEARSAL: test_cores_available/.test(x))) out.push(`${r.product_line}: ${r.cores_available_used} cores instead of the Sheet's ${r.cores_available_sheet}`);
+    return out;
+  });
+  return items.length ? `Rehearsal values in use (the Sheet's test columns), so this is not today's real plan. ${items.join('; ')}.` : '';
+}
 function renderChat(pendingQ) {
   const n = CHAT.length;
   const turns = CHAT.map((m, i) => ({ m, i })).reverse().map(({ m, i }) => `
     <details class="turn" data-i="${i}"${m.open ? ' open' : ''}>
       <summary>${CHEV}<span class="q">${esc(m.q)}${i === n - 1 ? '<span class="latest">latest</span>' : ''}<span class="preview">${esc(preview(m.a))}</span></span><time>${esc(m.time)}</time></summary>
-      <div class="body"><div class="a">${md(m.a)}</div>${m.src ? `<div class="src">${esc(m.src)}</div>` : ''}<div class="meta">${esc(m.meta)}</div></div>
+      <div class="body">${m.reh ? `<p class="reh">${esc(m.reh)}</p>` : ''}<div class="a">${md(m.a)}</div>${m.src ? `<div class="src">${esc(m.src)}</div>` : ''}<div class="meta">${esc(m.meta)}</div></div>
     </details>`);
   if (pendingQ) turns.unshift(`<article class="turn loading"><div class="q">${esc(pendingQ)}</div><div class="a" aria-hidden="true"></div></article>`);
   else if (FAILED) turns.unshift(`<article class="turn failed"><div class="q">${esc(FAILED.q)}</div><div class="fail-box"><p>${esc(FAILED.msg)} The plan and numbers on this page are still valid.</p><p class="tech">${esc(FAILED.tech)}</p><button class="btn btn-quiet" id="retryAsk" type="button">Try again</button></div></article>`);
@@ -822,7 +832,7 @@ async function ask(q) {
     }
     const u = j.usage || {};
     CHAT.forEach(m => (m.open = false));
-    CHAT.push({ open: true, q, src: sourcesLine(live), a: j.text || '(empty answer)', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), meta: `${j.model} · ${u.input_tokens ?? '?'} in / ${u.output_tokens ?? '?'} out tokens · data read ${new Date(live.at).toLocaleTimeString()}` });
+    CHAT.push({ open: true, q, src: sourcesLine(live), reh: rehearsalNote(live), a: j.text || '(empty answer)', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), meta: `${j.model} · ${u.input_tokens ?? '?'} in / ${u.output_tokens ?? '?'} out tokens · data read ${new Date(live.at).toLocaleTimeString()}` });
   } catch (e) {
     FAILED = { q, msg: friendly(e), tech: 'Details: ' + String(e.message || e) };
   } finally { st.className = 'status'; st.textContent = ''; renderChat(); $('ask').disabled = false; }
